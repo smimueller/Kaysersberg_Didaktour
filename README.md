@@ -11,8 +11,9 @@ Steuerung: WASD + Maus (Laptop) oder Joystick + Wischen (iPad). E/Klick: spreche
 ## Aufbau
 - `index.html` – die Simulation (Three.js 0.170 in `lib/`)
 - `assets/npc/*.glb` – 22 Figuren, in Blender erzeugt
+- `assets/houses/*.glb` – 11 Fachwerkhaus-Varianten (Qualität „Hoch“), in Blender erzeugt
 - `assets/kaykit.*` – Requisiten und Bäume
-- `tools/` – Python-Skripte, mit denen die Figuren in Blender (bpy) erzeugt werden
+- `tools/` – Python-Skripte, mit denen Figuren (`export_one.py`, `mhchar.py`) und Häuser (`houses.py`) in Blender (bpy) erzeugt werden
 
 ## Lizenzen
 - Three.js: MIT

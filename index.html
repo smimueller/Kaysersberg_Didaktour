@@ -264,11 +264,11 @@ const COLS=['#e7c47a','#d9958c','#a5bccd','#bccb92','#efe7d6','#e2aa6e'];
 const MAT={};
 COLS.forEach((c,i)=>{const map=fachwerk(c,'c');MAT['u'+i+'L']=lam({map,emissive:WARM,emissiveMap:fachwerk(c,'L'),side:THREE.DoubleSide});MAT['u'+i+'D']=lam({map,emissive:WARM,emissiveMap:fachwerk(c,'D'),side:THREE.DoubleSide})});
 ['#d8d0c3','#c7b9a4'].forEach((c,i)=>{const map=erdgeschoss(c,'c');MAT['g'+i+'L']=lam({map,emissive:WARM,emissiveMap:erdgeschoss(c,'L')});MAT['g'+i+'D']=lam({map,emissive:WARM,emissiveMap:erdgeschoss(c,'D')})});
-MAT.roof=lam({map:roofTex,side:THREE.DoubleSide});
+MAT.roof=lam({map:roofTex,side:THREE.DoubleSide});MAT.hroof=MAT.roof;
 MAT.slate=lam({map:slateTex,side:THREE.DoubleSide});
-MAT.stone=lam({map:wallStone});
+MAT.stone=lam({map:wallStone});MAT.hstone=MAT.stone;
 MAT.sand=lam({map:sandStone});
-MAT.door=lam({map:doorTex});
+MAT.door=lam({map:doorTex});MAT.hdoor=MAT.door;
 MAT.wood=lam({color:0x5a3e2b});
 MAT.iron=lam({color:0x23232a});
 MAT.ice=lam({color:0xdbe6f2});
@@ -282,9 +282,9 @@ function boxUV(w,h,d,vScale=1){const g=new THREE.BoxGeometry(w,h,d);const uv=g.a
 function poly(pts,uvs){const g=new THREE.BufferGeometry();const p=[],u=[];const tri=[];for(let i=1;i<pts.length-1;i++)tri.push(0,i,i+1);tri.forEach(i=>{p.push(...pts[i]);u.push(...uvs[i])});g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.computeVertexNormals();return g}
 const mtx=(x,y,z,a=0,s=1)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),a),new THREE.Vector3(s,s,s));
 const tr=(g,x,y,z)=>g.translate(x,y,z);
-function gableRoof(W,D,yTop,m,wallKey,pitch=1.24){
+function gableRoof(W,D,yTop,m,wallKey,pitch=1.24,roofKey='roof'){
  const rh=W/2*pitch,eo=.55,ez=.45,ye=yTop-eo*pitch,n=(D+2*ez)/3;
- for(const s of[-1,1]){addGeo('roof',poly([[s*(W/2+eo),ye,-D/2-ez],[s*(W/2+eo),ye,D/2+ez],[0,yTop+rh,D/2+ez],[0,yTop+rh,-D/2-ez]],[[0,0],[n,0],[n,1],[0,1]]),m)}
+ for(const s of[-1,1]){addGeo(roofKey,poly([[s*(W/2+eo),ye,-D/2-ez],[s*(W/2+eo),ye,D/2+ez],[0,yTop+rh,D/2+ez],[0,yTop+rh,-D/2-ez]],[[0,0],[n,0],[n,1],[0,1]]),m)}
  const tw=tiles(W);
  for(const s of[-1,1]){const z=s*D/2;const P=[[-W/2,yTop,z],[W/2,yTop,z],[0,yTop+rh,z]];addGeo(wallKey,poly(s>0?P:[P[1],P[0],P[2]],(s>0?P:[P[1],P[0],P[2]]).map(q=>[(q[0]+W/2)/W*tw,(q[1]-yTop)/2.8])),m)}
  return rh;
@@ -406,18 +406,18 @@ function gateTower(g,ang,label){const W=4.4,P=2.6,D=7,H=13;const c=Math.cos(ang)
 }
 
 /* ---------- Häuser ---------- */
-const HOUSES=[],CHIMNEYS=[],SIGNS=[],FORCESMOKE=[];
+const HOUSES=[],CHIMNEYS=[],SIGNS=[],FORCESMOKE=[],HDEF=[],DETAIL=[],PROC=[];
 function house(H){
  const {x,z,a,w,d}=H;const fl=H.fl??(rnd()<.55?2:1);const ci=H.ci??Math.floor(rnd()*COLS.length);const lit=H.lit??(rnd()<.72);
  const m=mtx(x,0,z,a);const gk='g'+(H.gi??Math.floor(rnd()*2))+(lit?'L':'D');const uk='u'+ci+(rnd()<.8||lit?'L':'D');
  addGeo(gk,tr(boxUV(w,3.2,d),0,1.6,0),m);
  let y=3.2,cw=w,cd=d;
  for(let f=0;f<fl;f++){cw+=.5;cd+=.3;addGeo(f===fl-1?uk:'u'+ci+(rnd()<.6?'L':'D'),tr(boxUV(cw,2.8,cd),0,y+1.4,0),m);y+=2.8}
- const rh=gableRoof(cw,cd,y,m,uk,H.pitch??1.24);
+ const rh=gableRoof(cw,cd,y,m,uk,H.pitch??1.24,'hroof');
  const n=tiles(w),dx=-w/2+w/(2*n);
- addGeo('door',tr(new THREE.BoxGeometry(1.2,2.3,.14),dx,1.15,d/2+.04),m);
- const chx=cw*.22,chy=y+rh*.55,chz=-cd*.15;addGeo('stone',tr(boxUV(.75,2.6,.75,.6),chx,chy,chz),m);
- const cp=new THREE.Vector3(chx,chy+1.3,chz).applyMatrix4(m);CHIMNEYS.push(cp);
+ addGeo('hdoor',tr(new THREE.BoxGeometry(1.2,2.3,.14),dx,1.15,d/2+.04),m);
+ const chx=cw*.22,chy=y+rh*.55,chz=-cd*.15;addGeo('hstone',tr(boxUV(.75,2.6,.75,.6),chx,chy,chz),m);
+ const cp=new THREE.Vector3(chx,chy+1.3,chz).applyMatrix4(m);CHIMNEYS.push(cp);HDEF.push({x,z,a,w,d,fl,ci,lit,ch:cp,chP:cp.clone()});
  addBox(x,z,a,w/2,d/2);
  HOUSES.push({x,z,a,hx:w/2,hz:d/2,q:H.q});
  return {m,y,rh,w,d,front:d/2,doorX:dx};
@@ -588,7 +588,7 @@ function validHouse(o){
 }
 
 /* ---------- Gebäude zusammenfügen ---------- */
-for(const k in BUCK){const g=mergeGeometries(BUCK[k],false);if(!g){console.warn('merge',k);continue}const me=new THREE.Mesh(g,MAT[k]);scene.add(me)}
+for(const k in BUCK){const g=mergeGeometries(BUCK[k],false);if(!g){console.warn('merge',k);continue}const me=new THREE.Mesh(g,MAT[k]);scene.add(me);if(/^[gu]\d|^h(roof|stone|door)$/.test(k))PROC.push(me)}
 {
  const mg=new THREE.BoxGeometry(.85,1,1.7);const im=new THREE.InstancedMesh(mg,MAT.stone,MERLONS.length);
  MERLONS.forEach(([x,y,z,a],i)=>im.setMatrixAt(i,mtx(x,y,z,a)));scene.add(im);
@@ -949,6 +949,32 @@ async function loadKK(){
  const vm=new THREE.InstancedMesh(new THREE.BoxGeometry(2.1,.5,.3),lam({color:0x4a3a2e}),P.length);P.forEach(([x,y,z],i)=>vm.setMatrixAt(i,mtx(x+1.1,y+.75,z)));scene.add(vm);
 }
 
+/* ---------- Detaillierte Häuser (Blender) ---------- */
+function rtex(t,u){const c=t.clone();c.needsUpdate=true;c.repeat.set(u,u);return c}
+const plasterTex2=ctex(256,256,(x,w,h)=>{x.fillStyle='#f4f2ec';x.fillRect(0,0,w,h);noise(x,w,h,5000,.1,'#000');noise(x,w,h,2500,.25,'#fff');for(let i=0;i<14;i++){x.fillStyle=`rgba(90,80,70,${rnd()*.05})`;x.beginPath();x.ellipse(rnd()*w,rnd()*h,10+rnd()*40,8+rnd()*30,rnd()*3,0,7);x.fill()}});
+const grainTex=ctex(128,256,(x,w,h)=>{x.fillStyle='#e0d2c4';x.fillRect(0,0,w,h);for(let i=0;i<80;i++){x.strokeStyle=`rgba(40,20,8,${.15+rnd()*.3})`;x.lineWidth=1+rnd()*2;x.beginPath();const y=rnd()*h;x.moveTo(0,y);x.bezierCurveTo(w*.3,y+rnd()*8-4,w*.7,y+rnd()*8-4,w,y+rnd()*6-3);x.stroke()}});
+const DM={plaster:lam({map:rtex(plasterTex2,.5),vertexColors:true}),timber:lam({color:0x6a4630,map:rtex(grainTex,1.2),vertexColors:true}),stone:lam({map:rtex(wallStone,.45),vertexColors:true}),
+ gplaster:lam({color:0xd9d1c4,map:rtex(plasterTex2,.5),vertexColors:true}),roof:lam({color:0x9a4632,map:rtex(plasterTex2,.6),vertexColors:true}),snow:lam({color:0xeef3f9,map:rtex(snowTex,.3),vertexColors:true}),
+ glass:new THREE.MeshBasicMaterial({color:0xffffff}),frame:lam({color:0x5a3c28,map:rtex(grainTex,1.5),vertexColors:true}),door:lam({color:0x5a3a24,map:rtex(grainTex,1),vertexColors:true})};
+DM.plaster.color.setRGB(1.4,1.4,1.4);DM.gplaster.color.multiplyScalar(1.25);DM.roof.color.multiplyScalar(1.15);
+async function loadHouses(){
+ let meta;try{meta=await (await fetch('assets/houses/houses.json')).json()}catch(e){console.warn('Häuser',e);return}
+ const loader=new GLTFLoader();
+ const pick=H=>{if(H.fl===0)return 'h_2-6_2-4_0';if(H.w>12)return H.w>15?'h_16_10_2':'h_14_9_2';const w=Math.min(9,Math.max(6,Math.round(H.w)));return `h_${w}_9-5_${H.fl>=2?2:1}`};
+ const groups={};HDEF.forEach(H=>{(groups[pick(H)]??=[]).push(H)});const total=Object.keys(groups).length;let n=0;
+ await Promise.all(Object.entries(groups).map(async([nm,list])=>{
+  try{const g=await loader.loadAsync(`assets/houses/${nm}.glb`);const M=meta[nm];
+   const mats=list.map(H=>new THREE.Matrix4().compose(new THREE.Vector3(H.x,0,H.z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),H.a),new THREE.Vector3(H.w/M.w,1,H.d/M.d)));
+   g.scene.updateMatrixWorld(true);
+   g.scene.traverse(o=>{if(!o.isMesh)return;const mn=o.material.name;const geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
+    const im=new THREE.InstancedMesh(geo,DM[mn]||DM.plaster,list.length);
+    list.forEach((H,i)=>{im.setMatrixAt(i,mats[i]);if(mn==='plaster')im.setColorAt(i,new THREE.Color(COLS[H.ci]));if(mn==='glass')im.setColorAt(i,H.lit?new THREE.Color(1.5,.92,.36):new THREE.Color(.08,.09,.15))});
+    im.visible=false;scene.add(im);DETAIL.push(im)});
+   if(M.chim)list.forEach((H,i)=>{H.chD=new THREE.Vector3(M.chim[0],M.chim[2],-M.chim[1]).applyMatrix4(mats[i])});
+  }catch(e){console.warn('Haus',nm,e)}
+  setLoad(`Lade Häuser … ${++n}/${total}`)}));
+}
+function setDetail(on){DETAIL.forEach(m=>m.visible=on);PROC.forEach(m=>m.visible=!on);HDEF.forEach(H=>H.ch.copy(on&&H.chD?H.chD:H.chP))}
 /* ---------- Realistische Figuren (Blender, MakeHuman-Grundmodell CC0) ---------- */
 async function loadNPCs(){
  const loader=new GLTFLoader(),mc={};let n=0;
@@ -1130,7 +1156,7 @@ function applyQuality(q){st.quality=q;try{localStorage.setItem('kb_q',q)}catch(e
  renderer.shadowMap.enabled=hi;renderer.shadowMap.type=THREE.PCFSoftShadowMap;MOONL.castShadow=hi;MOONL.intensity=st.inside?0:(hi?.8:.55);
  shadowFlags();scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)});
  if(hi&&!composer){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.45,.5,.9);composer.addPass(bloom);composer.addPass(new OutputPass())}
- if(composer)composer.setSize(innerWidth,innerHeight);
+ if(composer)composer.setSize(innerWidth,innerHeight);setDetail(hi&&DETAIL.length>0);
  document.querySelectorAll('#qsel button').forEach(b=>b.setAttribute('aria-checked',b.dataset.q===q))}
 addEventListener('resize',()=>{if(composer)composer.setSize(innerWidth,innerHeight)});
 document.querySelectorAll('#qsel button').forEach(b=>b.onclick=()=>applyQuality(b.dataset.q));
@@ -1140,10 +1166,10 @@ st.quality=q0;document.querySelectorAll('#qsel button').forEach(b=>b.setAttribut
 camera.position.set(P.x,P.y,P.z);
 (async()=>{
  try{await Promise.race([document.fonts.load('700 40px Alegreya'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
- await loadKK();await loadNPCs();applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();
+ await loadKK();await loadNPCs();await loadHouses();applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();
 })();
 requestAnimationFrame(frame);
-if(location.hash==='#dev')window.__k={P,st,applyQuality};
+if(location.hash==='#dev')window.__k={P,st,applyQuality,DETAIL,HDEF};
 $('go').onclick=()=>{$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Dein Auftragsbuch'+(isTouch?' (Aufträge)':' (B)')+' sagt dir, was du herausfinden sollst. Die Tafel rechts erklärt den Anfang.'),600)};
 }
 </script>
