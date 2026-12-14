@@ -5,7 +5,7 @@ import bpy, bmesh
 from mathutils import Vector, Matrix
 
 MATS = [('plaster', (1, 1, 1)), ('timber', (.29, .2, .14)), ('stone', (.62, .59, .55)), ('gplaster', (.82, .78, .72)),
-        ('roof', (.48, .22, .16)), ('snow', (.93, .95, .98)), ('glass', (.1, .12, .2)), ('frame', (.35, .24, .17)), ('door', (.3, .19, .12))]
+        ('roof', (.48, .22, .16)), ('snow', (.93, .95, .98)), ('glass', (.1, .12, .2)), ('frame', (.35, .24, .17)), ('door', (.3, .19, .12)), ('shutter', (1, 1, 1))]
 MI = {n: i for i, (n, _) in enumerate(MATS)}
 
 class Builder:
@@ -51,7 +51,7 @@ class Builder:
 
 def tiles(l): return max(1, round(l / 3.6))
 
-def wall_side(B, p0, p1, z0, h, ground, seed, gable=None):
+def wall_side(B, p0, p1, z0, h, ground, seed, gable=None, tor=False, skip=None):
     """Eine Wandseite von p0 nach p1 (Grundriss, außen liegt links von p0->p1 gesehen von außen)."""
     rnd = random.Random(seed)
     p0 = Vector((*p0, 0)); p1 = Vector((*p1, 0)); d = p1 - p0; L = d.length; u = d.normalized()
@@ -66,6 +66,19 @@ def wall_side(B, p0, p1, z0, h, ground, seed, gable=None):
         for k in range(n):
             cx = (k + .5) * bw
             door = gable == 'front' and k == 0
+            if tor and gable == 'front' and k == n - 1:
+                gw, gh = min(2.6, bw - .5), 2.5
+                for s in (-1, 1): B.box(at(cx + s * (gw / 2 + .14), gh / 2, .08), (.28 if abs(u.x) > .5 else .22, .22 if abs(u.x) > .5 else .28, gh), 'stone')
+                for j in range(9):
+                    a1 = math.pi * j / 9; a2 = math.pi * (j + 1) / 9; am = (a1 + a2) / 2
+                    px = cx - math.cos(am) * (gw / 2 + .14); pz = gh + math.sin(am) * (gw / 2 + .14) * .55
+                    B.box(at(px, pz, .08), (.42 if abs(u.x) > .5 else .22, .22 if abs(u.x) > .5 else .42, .28), 'stone')
+                for j in range(int(gw / .32)):
+                    xx = cx - gw / 2 + .16 + j * .32
+                    top = gh + math.sqrt(max(0, 1 - ((xx - cx) / (gw / 2)) ** 2)) * (gw / 2) * .55 - .1
+                    B.box(at(xx, top / 2, .03), (.3 if abs(u.x) > .5 else .06, .06 if abs(u.x) > .5 else .3, top), 'door')
+                for zz in (.6, 1.9): B.box(at(cx, zz, .07), (gw if abs(u.x) > .5 else .06, .06 if abs(u.x) > .5 else gw, .1), 'timber')
+                continue
             if door:
                 # Tür mit Steingewände
                 for s in (-1, 1): B.box(at(cx + s * .72, 1.2, .08), (.24 if abs(u.x) > .5 else .2, .2 if abs(u.x) > .5 else .24, 2.4), 'stone')
@@ -103,8 +116,11 @@ def wall_side(B, p0, p1, z0, h, ground, seed, gable=None):
         B.box(at(cx, (wy0 + wy1) / 2 + .12, .02), (1.0 if abs(u.x) > .5 else .05, .05 if abs(u.x) > .5 else 1.0, .05), 'frame')
         if rnd.random() < .6:
             for sd in (-1, 1):
-                B.box(at(cx + sd * .86, (wy0 + wy1) / 2, .1), (.5 if abs(u.x) > .5 else .05, .05 if abs(u.x) > .5 else .5, 1.06), 'frame')
-                for zz in (-.3, .3): B.box(at(cx + sd * .86, (wy0 + wy1) / 2 + zz, .13), (.46 if abs(u.x) > .5 else .03, .03 if abs(u.x) > .5 else .46, .06), 'timber')
+                B.box(at(cx + sd * .86, (wy0 + wy1) / 2, .1), (.5 if abs(u.x) > .5 else .05, .05 if abs(u.x) > .5 else .5, 1.06), 'shutter')
+                for zz in (-.3, .3): B.box(at(cx + sd * .86, (wy0 + wy1) / 2 + zz, .13), (.46 if abs(u.x) > .5 else .03, .03 if abs(u.x) > .5 else .46, .06), 'frame')
+        if rnd.random() < .3:
+            B.box(at(cx, wy0 - .06, .2), (1.1 if abs(u.x) > .5 else .3, .3 if abs(u.x) > .5 else 1.1, .2), 'timber')
+            B.box(at(cx, wy0 + .07, .2), (1.05 if abs(u.x) > .5 else .27, .27 if abs(u.x) > .5 else 1.05, .07), 'snow')
     # Balkenköpfe der Auskragung
     for k in range(int(L / .55) + 1):
         B.box(at(min(.2 + k * .55, L - .2), z0 - .1, .1), (.14 if abs(u.x) > .5 else .3, .3 if abs(u.x) > .5 else .14, .16), 'timber')
@@ -165,18 +181,32 @@ def roof(B, W, D, zt, pitch, chimney=True, seed=1):
         B.chim = (cx, cy, ztop + .2)
     return rh
 
-def house(w, d, fl, pitch=1.24, seed=1, name='house'):
+def house(w, d, fl, pitch=1.24, seed=1, name='house', erker=False, tor=False):
     B = Builder()
     B.box((0, 0, 1.6), (w - .02, d - .02, 3.2), 'gplaster')
     sides = lambda W, D: [((-W / 2, -D / 2), (W / 2, -D / 2), 'front'), ((W / 2, -D / 2), (W / 2, D / 2), 'side'), ((W / 2, D / 2), (-W / 2, D / 2), 'back'), ((-W / 2, D / 2), (-W / 2, -D / 2), 'side')]
     for i, (a, b, kind) in enumerate(sides(w, d)):
-        wall_side(B, a, b, 0, 3.2, True, seed + i, gable=kind)
+        wall_side(B, a, b, 0, 3.2, True, seed + i, gable=kind, tor=tor)
     z = 3.2; W, D = w, d
     for f in range(fl):
         W += .5; D += .3
         B.box((0, 0, z + 1.4), (W - .04, D - .04, 2.8), 'plaster')
         for i, (a, b, kind) in enumerate(sides(W, D)):
             wall_side(B, a, b, z, 2.8, False, seed * 7 + f * 4 + i)
+        if erker and f == 0:
+            ew, ed, eh = min(2.4, W * .34), .85, 2.4; ex = (W / 2 - ew / 2 - .5) * (1 if seed % 2 else -1); ey = -D / 2 - ed / 2; ez = z + 1.4
+            B.box((ex, ey, ez), (ew, ed, eh), 'plaster')
+            B.box((ex, ey + .05, z - .05), (ew - .2, ed - .1, .3), 'stone'); B.box((ex, ey + .25, z - .45), (ew - .6, ed - .5, .5), 'stone')
+            for sx in (-1, 1):
+                for sy in (-1,):
+                    B.box((ex + sx * (ew / 2 - .08), ey + sy * (ed / 2 - .08), ez), (.18, .18, eh), 'timber')
+            B.box((ex, ey - ed / 2 - .01, ez + .1), (ew - .5, .04, 1.2), 'glass')
+            for fx in (-.25, 0, .25): B.box((ex + fx * (ew - .5), ey - ed / 2 - .03, ez + .1), (.06, .05, 1.2), 'frame')
+            B.box((ex, ey - ed / 2 - .03, ez + .4), (ew - .5, .05, .06), 'frame')
+            for sx in (-1, 1): B.box((ex + sx * (ew / 2 + .01), ey - .05, ez + .1), (.04, ed - .45, 1.0), 'glass')
+            B.box((ex, ey - ed / 2 - .06, ez - .62), (ew, .12, .12), 'timber'); B.box((ex, ey - ed / 2 - .06, ez + .78), (ew, .12, .12), 'timber')
+            R = Matrix.Rotation(-.55, 3, 'X')
+            B.box((ex, ey - .1, ez + eh / 2 + .28), (ew + .3, ed + .45, .12), 'roof', R); B.box((ex, ey - .08, ez + eh / 2 + .38), (ew + .2, ed + .3, .1), 'snow', R)
         z += 2.8
     rh = W / 2 * pitch
     for sg in (-1, 1): gable_tri(B, W, sg * D / 2, z, rh, sg)
@@ -205,12 +235,14 @@ def bake_export(o, path, samples=8):
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    protos = [(w, 9.5, fl, 1.24) for w in (6, 7, 8, 9) for fl in (1, 2)] + [(14, 9, 2, 1.24), (16, 10, 2, 1.3), (2.6, 2.4, 0, 1.24)]
+    protos = [(w, 9.5, fl, 1.24, v) for w in (6, 7, 8, 9) for fl in (1, 2) for v in ('', 'b', 'c')] + [(14, 9, 2, 1.24, ''), (16, 10, 2, 1.3, ''), (2.6, 2.4, 0, 1.24, '')]
     import json; meta = {}
-    for i, (w, d, fl, p) in enumerate(protos):
+    only = sys.argv[2:]
+    for i, (w, d, fl, p, v) in enumerate(protos):
+        nm = f'h_{w:g}_{d:g}_{fl}'.replace('.', '-') + (f'_{v}' if v else '')
+        if only and nm not in only: continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        nm = f'h_{w:g}_{d:g}_{fl}'.replace('.', '-')
-        o = house(w, d, fl, p, seed=i + 3, name=nm)
+        o = house(w, d, fl, p, seed=i + 3, name=nm, erker=(v == 'b' and fl >= 1), tor=(v == 'c' and w >= 7))
         meta[nm] = dict(w=w, d=d, fl=fl, chim=list(LAST.chim) if hasattr(LAST, 'chim') else None)
         # Würfel unterteilen nicht nötig – Kanten-AO reicht
         bake_export(o, f'{out}/{nm}.glb')

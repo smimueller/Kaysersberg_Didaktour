@@ -1088,11 +1088,12 @@ const grainTex=ctex(128,256,(x,w,h)=>{x.fillStyle='#e0d2c4';x.fillRect(0,0,w,h);
 const DM={plaster:lam({map:rtex(plasterTex2,.5),vertexColors:true}),timber:lam({color:0x6a4630,map:rtex(grainTex,1.2),vertexColors:true}),stone:lam({map:rtex(wallStone,.45),vertexColors:true}),
  gplaster:lam({color:0xd9d1c4,map:rtex(plasterTex2,.5),vertexColors:true}),roof:lam({color:0x9a4632,map:rtex(plasterTex2,.6),vertexColors:true}),snow:lam({color:0xeef3f9,map:rtex(snowTex,.3),vertexColors:true}),
  glass:new THREE.MeshBasicMaterial({color:0xffffff}),frame:lam({color:0x5a3c28,map:rtex(grainTex,1.5),vertexColors:true}),door:lam({color:0x5a3a24,map:rtex(grainTex,1),vertexColors:true})};
+DM.shutter=lam({map:rtex(grainTex,1.2),vertexColors:true});const SHUT=['#3f6e45','#8a3328','#3a5a86','#b98a32','#5a7f86','#6a4a2e'];
 DM.plaster.color.setRGB(1.4,1.4,1.4);DM.gplaster.color.multiplyScalar(1.25);DM.roof.color.multiplyScalar(1.15);
 async function loadHouses(){
  let meta;try{meta=await (await fetch('assets/houses/houses.json')).json()}catch(e){console.warn('Häuser',e);return}
  const loader=GL();
- const pick=H=>{if(H.fl===0)return 'h_2-6_2-4_0';if(H.w>12)return H.w>15?'h_16_10_2':'h_14_9_2';const w=Math.min(9,Math.max(6,Math.round(H.w)));return `h_${w}_9-5_${H.fl>=2?2:1}`};
+ const pick=H=>{if(H.fl===0)return 'h_2-6_2-4_0';if(H.w>12)return H.w>15?'h_16_10_2':'h_14_9_2';const w=Math.min(9,Math.max(6,Math.round(H.w)));const v=['','_b','','_c'][Math.abs(Math.round(H.x*7.3+H.z*13.1))%4];return `h_${w}_9-5_${H.fl>=2?2:1}${v}`};
  const groups={};HDEF.forEach(H=>{(groups[pick(H)]??=[]).push(H)});const total=Object.keys(groups).length;let n=0;
  await Promise.all(Object.entries(groups).map(async([nm,list])=>{
   try{const g=await loader.loadAsync(`assets/houses/${nm}.glb`);const M=meta[nm];
@@ -1100,7 +1101,7 @@ async function loadHouses(){
    g.scene.updateMatrixWorld(true);
    g.scene.traverse(o=>{if(!o.isMesh)return;const mn=o.material.name;const geo=o.geometry.clone().applyMatrix4(o.matrixWorld);
     const im=new THREE.InstancedMesh(geo,DM[mn]||DM.plaster,list.length);
-    list.forEach((H,i)=>{im.setMatrixAt(i,mats[i]);if(mn==='plaster')im.setColorAt(i,new THREE.Color(COLS[H.ci]));if(mn==='glass')im.setColorAt(i,H.lit?new THREE.Color(1.5,.92,.36):new THREE.Color(.08,.09,.15))});
+    list.forEach((H,i)=>{im.setMatrixAt(i,mats[i]);if(mn==='plaster')im.setColorAt(i,new THREE.Color(COLS[H.ci]));if(mn==='glass')im.setColorAt(i,H.lit?new THREE.Color(1.5,.92,.36):new THREE.Color(.08,.09,.15));if(mn==='shutter')im.setColorAt(i,new THREE.Color(SHUT[Math.abs(Math.round(H.x*3.1+H.z*5.7))%SHUT.length]))});
     im.visible=false;scene.add(im);DETAIL.push(im)});
    if(M.chim)list.forEach((H,i)=>{H.chD=new THREE.Vector3(M.chim[0],M.chim[2],-M.chim[1]).applyMatrix4(mats[i])});
   }catch(e){console.warn('Haus',nm,e)}
