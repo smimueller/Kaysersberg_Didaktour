@@ -1,0 +1,406 @@
+"""Besondere Gebäude von Kaysersberg (Blender/bpy) in Weltkoordinaten des Spiels.
+Gebaut wird in Spielkoordinaten (x, y oben, z); beim Abschluss nach Blender (x, -z, y) gedreht."""
+import sys, math, os, json, random
+import bpy, bmesh
+import numpy as np
+from mathutils import Vector, Matrix
+
+MATS = [('sand', (.72, .5, .44)), ('stone', (.62, .6, .56)), ('slate', (.2, .22, .27)), ('roof', (.5, .22, .16)), ('snow', (.93, .95, .98)),
+        ('glassR', (1, .3, .2)), ('glassB', (.3, .4, 1)), ('glassY', (1, .8, .3)), ('dark', (.05, .05, .06)), ('wood', (.33, .22, .15)),
+        ('ochre', (.86, .66, .36)), ('iron', (.12, .12, .13)), ('ice', (.82, .88, .95)), ('glassW', (1, .7, .35))]
+MI = {n: i for i, (n, _) in enumerate(MATS)}
+
+def riverZ(x): return 41 + 3 * math.sin(x * 0.018 + 0.6)
+def sstep(a, b, x):
+    t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+def groundH(x, z):
+    h = 0; n = sstep(-56, -74, z)
+    if n > 0:
+        c = 34 * math.exp(-((x - 10) ** 2 + (z + 114) ** 2) / (2 * 30 * 30))
+        side = min(42, (-z - 58) * .32) + 3 * math.sin(x * .05) + 2 * math.sin(x * .13 + z * .07)
+        h += n * max(c, side * .75)
+    s = sstep(92, 122, z)
+    if s > 0: h += s * (min(40, (z - 92) * .35) + 2 * math.sin(x * .07))
+    d = abs(z - riverZ(x)); h -= 2.4 * (1 - sstep(4.5, 7.5, d))
+    return h
+
+class B:
+    def __init__(s): s.bm = bmesh.new()
+    def _face(s, V, m):
+        try: f = s.bm.faces.new(V); f.material_index = MI[m]
+        except ValueError: pass
+    def box(s, c, sz, m, R=None):
+        hx, hy, hz = sz[0] / 2, sz[1] / 2, sz[2] / 2
+        P = [Vector((x, y, z)) for x in (-hx, hx) for y in (-hy, hy) for z in (-hz, hz)]
+        if R is not None: P = [R @ p for p in P]
+        V = [s.bm.verts.new(Vector(c) + p) for p in P]
+        for f in [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]: s._face([V[i] for i in f], m)
+    def roty(s, a): return Matrix.Rotation(a, 3, 'Y')
+    def prism(s, c, r, h, seg, m, r2=None, cap=True, a0=0.0, arc=2 * math.pi):
+        """senkrechter Zylinder/Kegelstumpf (y oben)."""
+        r2 = r if r2 is None else r2; full = arc >= 2 * math.pi - 1e-6
+        n = seg if full else seg + 1
+        lo = [s.bm.verts.new(Vector(c) + Vector((math.cos(a0 + arc * i / seg) * r, 0, math.sin(a0 + arc * i / seg) * r))) for i in range(n)]
+        hi = [s.bm.verts.new(Vector(c) + Vector((math.cos(a0 + arc * i / seg) * r2, h, math.sin(a0 + arc * i / seg) * r2))) for i in range(n)]
+        for i in range(seg):
+            j = (i + 1) % n if full else i + 1
+            s._face([lo[i], lo[j], hi[j], hi[i]], m)
+        if cap:
+            if r2 > 1e-4: s._face(hi[::-1] if full else hi[::-1] + [s.bm.verts.new(Vector(c) + Vector((0, h, 0)))], m)
+            s._face(lo if full else lo + [s.bm.verts.new(Vector(c))], m)
+    def cone(s, c, r, h, seg, m, a0=0.0):
+        tip = s.bm.verts.new(Vector(c) + Vector((0, h, 0)))
+        ring = [s.bm.verts.new(Vector(c) + Vector((math.cos(a0 + 2 * math.pi * i / seg) * r, 0, math.sin(a0 + 2 * math.pi * i / seg) * r))) for i in range(seg)]
+        for i in range(seg): s._face([ring[(i + 1) % seg], ring[i], tip], m)
+    def poly(s, pts, m):
+        V = [s.bm.verts.new(Vector(p)) for p in pts]; s._face(V, m)
+    def beam(s, a, b, t, d, m, up=(0, 1, 0)):
+        a, b = Vector(a), Vector(b); dv = b - a; L = dv.length; x = dv.normalized()
+        u = Vector(up) if abs(x.dot(Vector(up))) < .99 else Vector((1, 0, 0))
+        z = x.cross(u).normalized(); y = z.cross(x)
+        s.box((a + b) / 2, (L, t, d), m, Matrix((x, y, z)).transposed())
+    def finish(s, name):
+        bm = s.bm
+        for v in bm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        uv = bm.loops.layers.uv.new('UV')
+        for f in bm.faces:
+            n = f.normal; ax = max(range(3), key=lambda i: abs(n[i]))
+            for l in f.loops:
+                p = l.vert.co; l[uv].uv = (p.y, p.z) if ax == 0 else ((p.x, p.z) if ax == 1 else (p.x, p.y))
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+        for n, c in MATS:
+            m = bpy.data.materials.get(n) or bpy.data.materials.new(n); m.use_nodes = True
+            m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*c, 1); me.materials.append(m)
+        return o
+
+def gable_roof(b, cx, cz, W, D, y0, pitch, ang=0.0, mat='roof', snow=True, eo=.6, ez=.5):
+    """Satteldach, First längs lokaler z-Achse, um y gedreht (ang)."""
+    R = Matrix.Rotation(ang, 3, 'Y'); rh = W / 2 * pitch; a = math.atan(pitch)
+    Ls = math.hypot(W / 2 + eo, (W / 2 + eo) * pitch)
+    P = lambda x, y, z: Vector((cx, 0, cz)) + R @ Vector((x, y, z))
+    for sd in (-1, 1):
+        mid = Vector((sd * (W / 2 + eo) / 2, y0 + rh - (W / 2 + eo) * pitch / 2, 0))
+        Rs = R @ Matrix.Rotation(sd * a, 3, 'Z').inverted() if False else R @ Matrix.Rotation(-sd * a, 3, 'Z')
+        nrm = Rs @ Vector((0, 1, 0))
+        c = P(*mid)
+        b.box(c + nrm * .02, (Ls, .18, D + 2 * ez), mat, Rs)
+        rows = int(Ls / .32)
+        for r in range(rows):
+            t = (r + .5) / rows - .5
+            b.box(c + Rs @ Vector((t * Ls, 0, 0)) + nrm * .12, (.06, .05, D + 2 * ez), mat, Rs)
+        if snow:
+            to_r = (P(0, y0 + rh, 0) - P(sd * (W / 2 + eo), y0 - eo * pitch, 0)).normalized()
+            sl = Ls * .66
+            b.box(c + to_r * (Ls - sl) / 2 + nrm * .18, (sl, .12, D + 2 * ez - .1), 'snow', Rs)
+    if snow: b.box(P(0, y0 + rh + .1, 0), (.32, .32, D + 2 * ez - .1), 'snow', R @ Matrix.Rotation(math.pi / 4, 3, 'Z'))
+    return rh
+
+def gable_wall(b, cx, cz, W, y0, rh, zoff, ang, mat):
+    R = Matrix.Rotation(ang, 3, 'Y')
+    pts = [Vector((-W / 2, y0, zoff)), Vector((W / 2, y0, zoff)), Vector((0, y0 + rh, zoff))]
+    pts = [Vector((cx, 0, cz)) + R @ p for p in pts]
+    b.poly(pts if zoff > 0 else pts[::-1], mat); b.poly(pts[::-1] if zoff > 0 else pts, mat)
+
+def lancet(b, c, w, h, normal, mat_glass, frame='sand', tracery=True):
+    """Spitzbogenfenster in einer Wand; c = Mitte unten, normal = Außennormale (x oder z)."""
+    nx, nz = normal
+    t = Vector((-nz, 0, nx))  # tangential
+    n = Vector((nx, 0, nz)); c = Vector(c)
+    pts = []
+    for i in range(9):
+        ang = math.pi * i / 8
+        x = -math.cos(ang) * w / 2; y = h - w / 2 + math.sin(ang) * w / 2 * 1.25
+        pts.append((x, y))
+    shape = [(-w / 2, 0)] + pts + [(w / 2, 0)]
+    gl = [c + t * x + Vector((0, y, 0)) + n * .03 for x, y in shape]
+    b.poly(gl if (nx + nz) > 0 else gl[::-1], mat_glass)
+    for i in range(len(shape) - 1):
+        a = c + t * shape[i][0] + Vector((0, shape[i][1], 0)) + n * .1
+        e = c + t * shape[i + 1][0] + Vector((0, shape[i + 1][1], 0)) + n * .1
+        b.beam(a, e, .22, .3, frame)
+    if tracery:
+        b.beam(c + n * .08 + Vector((0, 0, 0)), c + n * .08 + Vector((0, h - w * .3, 0)), .08, .1, frame)
+        for k in range(1, 4):
+            y = (h - w / 2) * k / 4
+            b.beam(c + n * .08 + t * (-w / 2) + Vector((0, y, 0)), c + n * .08 + t * (w / 2) + Vector((0, y, 0)), .05, .06, 'iron')
+
+def arch_recess(b, c, w, h, normal, depth=.6, mat='dark', ring='stone'):
+    """Rundbogige Öffnung (dunkle Fläche) mit Steinring."""
+    nx, nz = normal; t = Vector((-nz, 0, nx)); n = Vector((nx, 0, nz)); c = Vector(c)
+    pts = [(-w / 2, 0)] + [(-math.cos(math.pi * i / 10) * w / 2, h - w / 2 + math.sin(math.pi * i / 10) * w / 2) for i in range(11)] + [(w / 2, 0)]
+    V = [c + t * x + Vector((0, y, 0)) + n * .02 for x, y in pts]
+    b.poly(V if (nx + nz) > 0 else V[::-1], mat)
+    for i in range(1, len(pts) - 2):
+        a = c + t * pts[i][0] * 1.08 + Vector((0, pts[i][1] * 1.0 + .06, 0)) + n * .1
+        e = c + t * pts[i + 1][0] * 1.08 + Vector((0, pts[i + 1][1] + .06, 0)) + n * .1
+        b.beam(a, e, .3, .22, ring)
+
+def church(b):
+    cx, cz, L, W, H = 67, -2, 26, 12, 12
+    b.box((cx, H / 2, cz), (L, H, W), 'sand')
+    b.box((cx, .4, cz), (L + .4, .8, W + .4), 'stone')
+    for i in range(6):
+        x = cx - L / 2 + 1.2 + i * 4.8 + (0 if i < 5 else -.6)
+        for sd in (-1, 1):
+            z = cz + sd * (W / 2 + .55)
+            b.box((x, 4, z), (1.0, 8, 1.1), 'sand'); b.box((x, 9, cz + sd * (W / 2 + .35)), (.9, 3, .7), 'sand')
+            b.box((x, 10.6, cz + sd * (W / 2 + .3)), (1.0, .3, .8), 'stone')
+    cols = ['glassR', 'glassB', 'glassY']
+    for i in range(5):
+        x = cx - L / 2 + 3.6 + i * 4.8
+        for sd in (-1, 1): lancet(b, (x, 3.4, cz + sd * W / 2), 1.7, 6.0, (0, sd), cols[i % 3])
+    b.box((cx, H + .25, cz), (L + .3, .5, W + .3), 'stone')
+    gable_roof(b, cx, cz, W, L, H, 1.3, ang=math.pi / 2)
+    gable_wall(b, cx, cz, W, H, W / 2 * 1.3, L / 2, math.pi / 2, 'sand'); gable_wall(b, cx, cz, W, H, W / 2 * 1.3, -L / 2, math.pi / 2, 'sand')
+    # Chor (halbes Achteck)
+    ax = cx + L / 2
+    b.prism((ax, 0, cz), 5.7, H - 1, 8, 'sand', a0=-math.pi / 2, arc=math.pi, cap=False)
+    for i in range(5):
+        a = -math.pi / 2 + math.pi * i / 4
+        b.box((ax + math.cos(a) * 6.1, 4.5, cz + math.sin(a) * 6.1), (1.0, 9, 1.0), 'sand', b.roty(-a))
+    for i in range(4):
+        a = -math.pi / 2 + math.pi * (i + .5) / 4
+        lancet(b, (ax + math.cos(a) * 5.55, 3.4, cz + math.sin(a) * 5.55), 1.3, 5.2, (math.cos(a), math.sin(a)), cols[(i + 1) % 3], tracery=False)
+    b.prism((ax, H - 1, cz), 6.3, 0.01, 8, 'slate', r2=.2, a0=-math.pi / 2, arc=math.pi, cap=False)
+    b.cone((ax, H - 1, cz), .01, .01, 3, 'slate')
+    # Kegeldach des Chors
+    seg = 8
+    for i in range(seg):
+        a1 = -math.pi / 2 + math.pi * i / seg; a2 = -math.pi / 2 + math.pi * (i + 1) / seg
+        p1 = (ax + math.cos(a1) * 6.3, H - 1, cz + math.sin(a1) * 6.3); p2 = (ax + math.cos(a2) * 6.3, H - 1, cz + math.sin(a2) * 6.3)
+        b.poly([p2, p1, (ax, H + 6.5, cz)], 'roof'); b.poly([p1, p2, (ax, H + 6.5, cz)], 'roof')
+    # Westturm
+    tx, tw, th = cx - L / 2 - 3.2, 7, 26
+    b.box((tx, th / 2, cz), (tw, th, tw), 'sand')
+    for y in (8, 16, th - .3): b.box((tx, y, cz), (tw + .4, .35, tw + .4), 'stone')
+    for sx in (-1, 1):
+        for sz in (-1, 1): b.box((tx + sx * (tw / 2 + .15), 9, cz + sz * (tw / 2 + .15)), (.9, 18, .9), 'sand')
+    for nrm in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for o in (-1, 1):
+            p = Vector((tx, 19.5, cz)) + Vector((nrm[0], 0, nrm[1])) * (tw / 2) + Vector((-nrm[1], 0, nrm[0])) * o * 1.2
+            lancet(b, p, 1.1, 4.0, nrm, 'dark', tracery=False)
+            for k in range(5):
+                q = p + Vector((0, .6 + k * .6, 0)) + Vector((nrm[0], 0, nrm[1])) * .06
+                b.box(q, (1.0 if nrm[1] else .08, .08, .08 if nrm[1] else 1.0), 'wood')
+    # Helm
+    sp = 8
+    for i in range(sp):
+        a1 = 2 * math.pi * i / sp + math.pi / 8; a2 = 2 * math.pi * (i + 1) / sp + math.pi / 8
+        r = 4.8
+        p1 = (tx + math.cos(a1) * r, th, cz + math.sin(a1) * r); p2 = (tx + math.cos(a2) * r, th, cz + math.sin(a2) * r)
+        b.poly([p2, p1, (tx, th + 15, cz)], 'slate')
+        mid = ((p1[0] + p2[0]) / 2, th, (p1[2] + p2[2]) / 2)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.box((tx + sx * 3.2, th + .8, cz + sz * 3.2), (.7, 1.6, .7), 'sand'); b.cone((tx + sx * 3.2, th + 1.6, cz + sz * 3.2), .55, 2.2, 4, 'slate', a0=math.pi / 4)
+    b.box((tx, th + 15.3, cz), (.12, 1.4, .12), 'iron'); b.box((tx, th + 15.6, cz), (.8, .1, .1), 'iron')
+    # Portal (Westseite)
+    px = tx - tw / 2
+    arch_recess(b, (px - .02, 0, cz), 2.6, 4.2, (-1, 0), ring='sand')
+    for k in range(3): b.box((px - .6 - k * .5, .1 + k * .0, cz), (.5, .2 - k * .0, 4.5 - k * .6), 'stone')
+
+def rathaus(b):
+    x, z, w, d = 33, -19.5, 16, 10
+    b.box((x, 1.8, z), (w, 3.6, d), 'stone')
+    b.box((x, 5.1, z), (w, 3, d), 'ochre'); b.box((x, 8.1, z), (w, 3, d), 'ochre')
+    for y in (3.6, 6.6, 9.6): b.box((x, y, z), (w + .3, .28, d + .3), 'stone')
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for k in range(8): b.box((x + sx * (w / 2 - .25), 3.8 + k * .73, z + sz * (d / 2 - .25)), (.62 if k % 2 else .5, .36, .62 if k % 2 == 0 else .5), 'stone')
+    for i, ox in enumerate((-5, 0, 5)):
+        arch_recess(b, (x + ox, 0, z + d / 2 + .01), 3.0, 3.3, (0, 1), ring='stone')
+    def ren_window(c, normal, lit=True):
+        nx, nz = normal; t = Vector((-nz, 0, nx)); n = Vector((nx, 0, nz)); c = Vector(c)
+        b.box(c + n * .03, (1.1 if nz else .04, 1.5, .04 if nz else 1.1), 'glassW' if lit else 'dark')
+        for s in (-1, 1): b.box(c + t * s * .62 + n * .09, (.18 if nz else .16, 1.8, .16 if nz else .18), 'stone')
+        for s in (-1, 1): b.box(c + Vector((0, s * .83, 0)) + n * .09, (1.42 if nz else .16, .18, .16 if nz else 1.42), 'stone')
+        b.box(c + n * .1, (.1 if nz else .1, 1.5, .1), 'stone'); b.box(c + Vector((0, .25, 0)) + n * .1, (1.1 if nz else .1, .1, .1 if nz else 1.1), 'stone')
+    for fy in (5.1, 8.1):
+        for ox in (-6, -3.2, 3.2, 6):
+            ren_window((x + ox, fy, z + d / 2), (0, 1)); ren_window((x + ox, fy, z - d / 2), (0, -1), lit=False)
+        for oz in (-2.4, 2.4):
+            for sx in (-1, 1): ren_window((x + sx * w / 2, fy, z + oz), (sx, 0), lit=sx > 0)
+    # Erker
+    ez = z + d / 2 + .7
+    b.box((x, 6.5, ez), (2.8, 3.4, 1.4), 'ochre'); b.box((x, 4.6, ez - .1), (2.4, .4, 1.2), 'stone'); b.box((x, 4.2, ez - .2), (1.8, .4, 1.0), 'stone')
+    ren_window((x, 6.5, ez + .7), (0, 1))
+    for sx in (-1, 1): ren_window((x + sx * 1.4, 6.5, ez), (sx, 0))
+    b.cone((x, 8.2, ez), 2.1, 1.8, 4, 'slate', a0=math.pi / 4)
+    # Dach + Treppengiebel
+    gable_roof(b, x, z, d, w, 9.6, 1.2, ang=math.pi / 2)
+    for sx in (-1, 1):
+        for i in range(5):
+            bw = d - i * 2
+            b.box((x + sx * (w / 2 + .05), 9.6 + i * 1.2 + .6, z), (.8, 1.2, bw + .2), 'ochre')
+            b.box((x + sx * (w / 2 + .05), 9.6 + (i + 1) * 1.2 + .05, z + bw / 2 - .25), (.9, .12, .7), 'stone')
+            b.box((x + sx * (w / 2 + .05), 9.6 + (i + 1) * 1.2 + .05, z - bw / 2 + .25), (.9, .12, .7), 'stone')
+            b.box((x + sx * (w / 2 + .05), 9.6 + (i + 1) * 1.2 + .14, z + bw / 2 - .25), (.85, .1, .65), 'snow')
+            b.box((x + sx * (w / 2 + .05), 9.6 + (i + 1) * 1.2 + .14, z - bw / 2 + .25), (.85, .1, .65), 'snow')
+        ren_window((x + sx * (w / 2 + .45), 11.5, z), (sx, 0), lit=False)
+    for ox in (-3.5, 3.5):
+        dx = x + ox; dz = z + d / 2 - 1.0
+        b.box((dx, 11.2, dz), (1.6, 1.6, 1.8), 'ochre'); ren_window((dx, 11.2, dz + .9), (0, 1))
+        gable_roof(b, dx, dz + .2, 1.8, 2.2, 12.0, 1.0, ang=0, eo=.2, ez=.1)
+
+def bridge(b):
+    x, zc, half = -55, riverZ(-55), 9.0
+    by = lambda z: .35 + .9 * (1 - ((z - zc) / half) ** 2)
+    spans = [(zc - 4.4, 3.6), (zc + 4.4, 3.6)]
+    def arch_y(z):
+        for c, hs in spans:
+            if abs(z - c) < hs: return -1.2 + .9 + math.sqrt(1 - ((z - c) / hs) ** 2) * 1.6
+        return 9
+    step = .3; z = zc - half
+    while z < zc + half - 1e-6:
+        zm = z + step / 2; top = by(zm); bot = max(-1.6, min(arch_y(zm), top - .5))
+        b.box((x, (top + bot) / 2, zm), (5.6, top - bot, step + .02), 'stone')
+        for sx in (-1, 1):
+            b.box((x + sx * 2.75, top + .5, zm), (.5, 1.0, step + .02), 'stone')
+            b.box((x + sx * 2.75, top + 1.06, zm), (.65, .14, step + .02), 'stone')
+            b.box((x + sx * 2.75, top + 1.18, zm), (.55, .1, step + .02), 'snow')
+        z += step
+    for c, hs in spans:
+        for i in range(13):
+            a1 = math.pi * i / 13; a2 = math.pi * (i + 1) / 13
+            for sx in (-1, 1):
+                p1 = (x + sx * 2.85, -1.2 + .9 + math.sin(a1) * 1.6, c - math.cos(a1) * hs); p2 = (x + sx * 2.85, -1.2 + .9 + math.sin(a2) * 1.6, c - math.cos(a2) * hs)
+                b.beam(p1, p2, .4, .2, 'sand', up=(1, 0, 0))
+    b.box((x, -.6, zc), (5.8, 2.4, 1.6), 'stone')
+    b.poly([(x - 2.9, -1.6, zc - .8), (x - 2.9, -1.6, zc + .8), (x - 5.2, -1.6, zc)], 'stone')
+    for y in (-1.6, .6):
+        pass
+    for sd in (-1, 1): b.poly([(x - 2.9, -1.6, zc + sd * .8), (x - 2.9, .6, zc + sd * .8), (x - 5.2, .6, zc), (x - 5.2, -1.6, zc)][::sd], 'stone')
+    b.poly([(x - 2.9, .6, zc - .8), (x - 2.9, .6, zc + .8), (x - 5.2, .6, zc)][::-1], 'stone')
+    b.box((x + 3.8, -.4, zc), (3, 2.8, 2.4), 'stone')
+
+def walls(b, data):
+    W = data['walls']
+    for (a, c) in W:
+        ax, az = a; cx, cz = c
+        dx, dz = cx - ax, cz - az; L = math.hypot(dx, dz)
+        if L < .5: continue
+        mx, mz = (ax + cx) / 2, (az + cz) / 2
+        ang = math.atan2(dx, dz)
+        R = Matrix.Rotation(ang, 3, 'Y')
+        base = min(groundH(ax, az), groundH(cx, cz), 0) - 1.5
+        b.box((mx, (base + 6.3) / 2, mz), (1.6, 6.3 - base, L), 'stone', R)
+        # Wehrgang-Brüstung außen mit Zinnen, innen niedrige Mauer
+        mid = Vector((mx, 0, mz)); tz = Vector((dx, 0, dz)).normalized(); nn = Vector((tz.z, 0, -tz.x))
+        south = mz > 45
+        ctr = Vector((-58, 0, 68)) if south else Vector((0, 0, -10))
+        if (mid - ctr).dot(nn) < 0: nn = -nn
+        b.box(mid + nn * .55 + Vector((0, 6.75, 0)), (.5, .9, L), 'stone', R)
+        k = 0; t = .45
+        while t < L - .3:
+            p = Vector((ax, 0, az)) + tz * t + nn * .55
+            b.box(p + Vector((0, 7.75, 0)), (.55, 1.1, .85), 'stone', R)
+            if k % 2 == 0: b.box(p + Vector((0, 7.6, 0)) + nn * .29, (.02, .55, .1), 'dark', R)
+            b.box(p + Vector((0, 8.35, 0)), (.6, .1, .9), 'snow', R)
+            t += 1.7; k += 1
+        b.box(mid - nn * .65 + Vector((0, 6.6, 0)), (.3, .6, L), 'stone', R)
+        b.box(mid + Vector((0, 6.35, 0)), (.9, .08, L), 'snow', R)
+    for T in data['towers']:
+        x, z, r, h = T['x'], T['z'], T['r'], T['h']
+        base = min(groundH(x, z), 0) - 1
+        b.prism((x, base, z), r * 1.06, h - base, 16, 'stone', r2=r)
+        b.prism((x, h - .2, z), r + .25, .35, 16, 'stone')
+        for k in range(6):
+            a = 2 * math.pi * k / 6 + .3
+            for y in (4, 8.5):
+                b.box((x + math.cos(a) * (r + .02), y, z + math.sin(a) * (r + .02)), (.12, .7, .12), 'dark', b.roty(-a))
+        b.cone((x, h + .15, z), r + .7, r * 1.8, 16, 'slate')
+        b.cone((x, h + .15 + r * .9, z), (r + .7) * .5 + .05, r * .9 + .05, 16, 'snow')
+    for G in data['gates']:
+        x, z, ang = G['x'], G['z'], G['ang']
+        R = Matrix.Rotation(ang, 3, 'Y'); Wd, P, D, H = 4.4, 2.6, 7, 13
+        loc = lambda lx, ly, lz: Vector((x, 0, z)) + R @ Vector((lx, ly, lz))
+        for sd in (-1, 1): b.box(loc(sd * (Wd / 2 + P / 2), H / 2 - 1, 0), (P, H + 2, D), 'stone', R)
+        b.box(loc(0, 4.8 + (H - 4.8) / 2, 0), (Wd, H - 4.8, D), 'stone', R)
+        for sz in (-1, 1):
+            for i in range(9):
+                a1 = math.pi * i / 9; a2 = math.pi * (i + 1) / 9
+                p1 = loc(-math.cos(a1) * Wd / 2, 3.0 + math.sin(a1) * 1.8, sz * (D / 2 + .05)); p2 = loc(-math.cos(a2) * Wd / 2, 3.0 + math.sin(a2) * 1.8, sz * (D / 2 + .05))
+                b.beam(p1, p2, .35, .25, 'sand')
+            for wx in (-2.2, 2.2):
+                b.box(loc(wx, 9.5, sz * (D / 2 + .02)), (.7, 1.0, .06), 'glassW' if sz > 0 and wx < 0 else 'dark', R)
+        for y in (H - .2,): b.box(loc(0, y, 0), (Wd + 2 * P + .4, .4, D + .4), 'stone', R)
+        tw = Wd + 2 * P + .6
+        for i in range(4):
+            a1 = math.pi / 4 + math.pi / 2 * i; a2 = a1 + math.pi / 2
+            rr = tw * .72
+            p1 = loc(math.cos(a1) * rr, H, math.sin(a1) * rr * D / tw * 1.0); p2 = loc(math.cos(a2) * rr, H, math.sin(a2) * rr * D / tw)
+            b.poly([p1, p2, loc(0, H + 6, 0)], 'slate'); b.poly([p2, p1, loc(0, H + 6, 0)], 'slate')
+
+def castle(b):
+    x, z = 10, -114; g = groundH(x, z)
+    b.prism((x, g - 3, z), 5.4, 26, 20, 'stone', r2=5.0)
+    b.prism((x, g + 22.6, z), 5.9, 1.2, 20, 'stone')
+    for k in range(14):
+        a = 2 * math.pi * k / 14
+        b.box((x + math.cos(a) * 5.6, g + 24.4, z + math.sin(a) * 5.6), (.7, 1.2, .9), 'stone', b.roty(-a))
+        b.box((x + math.cos(a) * 5.6, g + 25.05, z + math.sin(a) * 5.6), (.75, .1, .95), 'snow', b.roty(-a))
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        b.box((x + math.cos(a) * 5.25, g + 10 + k * 2.5, z + math.sin(a) * 5.25), (.15, .9, .15), 'dark', b.roty(-a))
+    N, Rr = 12, 15; prev = None
+    for i in range(N + 1):
+        a = i / N * math.pi * 2 + math.pi / 2 + .26
+        p = (x + math.cos(a) * Rr, z + math.sin(a) * Rr * 1.25)
+        if prev and i != 12:
+            (a1, b1), (a2, b2) = prev, p
+            dx, dz = a2 - a1, b2 - b1; L = math.hypot(dx, dz); ang = math.atan2(dx, dz)
+            base = min(groundH(a1, b1), groundH(a2, b2)) - 3; top = max(groundH(a1, b1), groundH(a2, b2)) + 5
+            R = Matrix.Rotation(ang, 3, 'Y')
+            b.box(((a1 + a2) / 2, (top + base) / 2, (b1 + b2) / 2), (1.6, top - base, L), 'stone', R)
+            t = .4; tz = Vector((dx, 0, dz)).normalized()
+            while t < L - .3:
+                q = Vector((a1, 0, b1)) + tz * t
+                b.box(q + Vector((0, top + .5, 0)), (1.4, 1.0, .8), 'stone', R); b.box(q + Vector((0, top + 1.05, 0)), (1.45, .1, .85), 'snow', R)
+                t += 1.6
+        prev = p
+    px, pz, pa = x + 7, z - 7, .3
+    pb = groundH(x + 7, z - 6)
+    R = Matrix.Rotation(pa, 3, 'Y')
+    b.box((px, pb + 2.5, pz), (10, 9, 6), 'stone', R)
+    for k in range(4):
+        q = Vector((px, 0, pz)) + R @ Vector((-3.6 + k * 2.4, 0, 3.02))
+        b.box(q + Vector((0, pb + 4.5, 0)), (.9 if True else .06, 1.4, .06), 'glassW' if k % 2 else 'dark', R)
+    gable_roof(b, px, pz, 6, 10, pb + 7, 1.24, ang=pa + math.pi / 2)
+
+def chapel(b):
+    x, z = -38, 57
+    b.box((x, 3, z), (6, 6, 10), 'sand'); b.box((x, .3, z), (6.4, .6, 10.4), 'stone')
+    for i in range(3):
+        zz = z - 3.3 + i * 3.3
+        for sx in (-1, 1):
+            b.box((x + sx * 3.4, 2.6, zz), (.8, 5.2, .7), 'sand')
+        if i < 2:
+            for sx in (-1, 1): lancet(b, (x + sx * 3, 1.8, zz + 1.65), 1.0, 3.2, (sx, 0), 'glassY', tracery=False)
+    gable_roof(b, x, z, 6, 10, 6, 1.4)
+    for sz in (-1, 1): gable_wall(b, x, z, 6, 6, 3 * 1.4, sz * 5, 0, 'sand')
+    arch_recess(b, (x, 0, z - 5.01), 1.6, 2.6, (0, -1), ring='sand')
+    b.box((x, 6 + 4.2 + .6, z - 3), (.9, 1.2, .9), 'wood'); b.cone((x, 6 + 4.2 + 1.2, z - 3), .9, 3.0, 6, 'slate')
+
+def bake_export(o, path, samples=6):
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples
+    me = o.data; ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); me.color_attributes.active_color = ca
+    sc.render.bake.target = 'VERTEX_COLORS'
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.bake(type='AO')
+    n = len(ca.data); A = np.zeros(n * 4); ca.data.foreach_get('color', A); A = A.reshape(-1, 4)
+    A[:, :3] = .6 + .4 * A[:, :3]; ca.data.foreach_set('color', A.ravel())
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_vertex_color='ACTIVE', export_normals=True, export_texcoords=True, export_materials='EXPORT', export_yup=True)
+
+if __name__ == '__main__':
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+    data = json.load(open(os.path.join(os.path.dirname(__file__), 'walls.json')))
+    which = sys.argv[2:] or ['church', 'rathaus', 'bridge', 'walls', 'castle', 'chapel']
+    for nm in which:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        b = B()
+        {'church': church, 'rathaus': rathaus, 'bridge': bridge, 'castle': castle, 'chapel': chapel}.get(nm, lambda bb: walls(bb, data))(b)
+        o = b.finish(nm)
+        bake_export(o, f'{out}/{nm}.glb')
+        print(nm, sum(len(p.vertices) - 2 for p in o.data.polygons), os.path.getsize(f'{out}/{nm}.glb') // 1024, 'KB', flush=True)

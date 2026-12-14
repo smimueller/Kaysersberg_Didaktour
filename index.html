@@ -276,8 +276,8 @@ const colMat={};const cm=c=>colMat[c]??=lam({color:c});
 
 /* ---------- Geometrie-Helfer ---------- */
 const TILE=3.6,tiles=l=>Math.max(1,Math.round(l/TILE));
-const BUCK={};
-function addGeo(key,geo,m){geo=geo.index?geo.toNonIndexed():geo;if(m)geo.applyMatrix4(m);(BUCK[key]??=[]).push(geo)}
+const BUCK={};let LK='';const PROCL={},TOWERS=[];
+function addGeo(key,geo,m){if(LK)key=LK+':'+key;geo=geo.index?geo.toNonIndexed():geo;if(m)geo.applyMatrix4(m);(BUCK[key]??=[]).push(geo)}
 function boxUV(w,h,d,vScale=1){const g=new THREE.BoxGeometry(w,h,d);const uv=g.attributes.uv;const nu=[tiles(d),tiles(d),tiles(w),tiles(w),tiles(w),tiles(w)],nv=[vScale,vScale,tiles(d),tiles(d),vScale,vScale];for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;uv.setXY(i,uv.getX(i)*nu[f],uv.getY(i)*nv[f])}return g}
 function poly(pts,uvs){const g=new THREE.BufferGeometry();const p=[],u=[];const tri=[];for(let i=1;i<pts.length-1;i++)tri.push(0,i,i+1);tri.forEach(i=>{p.push(...pts[i]);u.push(...uvs[i])});g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.computeVertexNormals();return g}
 const mtx=(x,y,z,a=0,s=1)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),a),new THREE.Vector3(s,s,s));
@@ -379,19 +379,19 @@ function plight(x,y,z,col=0xffa654,int=14,dist=22){const l=new THREE.PointLight(
 const WALLS=[];// für Karte: Liste von Linien
 const GATES=[{n:'Obertor',x:-86,z:12},{n:'Untertor',x:91.4,z:9},{n:'Burgtor',x:16,z:-56},{n:'Brückentor',x:-55,z:riverZ(-55)-6.5},{n:'Brückentor Süd',x:-55,z:riverZ(-55)+6.5},{n:'Vorstadttor',x:-55,z:88}];
 const MERLONS=[];
-function wallSeg(a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<0.5)return;const ang=Math.atan2(dx,dz);const cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
+function wallSeg(a,b){LK='walls';const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<0.5)return;const ang=Math.atan2(dx,dz);const cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
  const base=Math.min(groundH(a[0],a[1]),groundH(b[0],b[1]),0)-1.5,top=7;const h=top-base;
  const g=new THREE.BoxGeometry(1.6,h,L);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(i<8?L/4:i>=16?.4:.4),uv.getY(i)*h/4);
  addGeo('stone',g,mtx(cx,base+h/2,cz,ang));addBox(cx,cz,ang,0.8,L/2);
  for(let t=0.8;t<L-0.4;t+=1.7){MERLONS.push([a[0]+dx*t/L,top+0.5,a[1]+dz*t/L,ang])}
- WALLS.push([a,b])}
+ WALLS.push([a,b]);LK=''}
 function wallLine(pts,gates){for(let i=0;i<pts.length-1;i++){let segs=[[pts[i],pts[i+1]]];for(const g of gates){const out=[];for(const[a,b]of segs){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);const t=((g.x-a[0])*dx+(g.z-a[1])*dz)/L;const d=distSeg(g.x,g.z,a,b);if(d<1.6&&t>0&&t<L){const u=Math.max(0,t-3.6),v=Math.min(L,t+3.6);out.push([a,[a[0]+dx*u/L,a[1]+dz*u/L]],[[a[0]+dx*v/L,a[1]+dz*v/L],b])}else out.push([a,b])}segs=out}segs.forEach(([a,b])=>wallSeg(a,b))}}
-function roundTower(x,z,r=3.4,h=12){const b=Math.min(groundH(x,z),0)-1;const g=new THREE.CylinderGeometry(r,r*1.05,h-b,14);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*5,uv.getY(i)*(h-b)/4);addGeo('stone',g,mtx(x,b+(h-b)/2,z));addGeo('slate',new THREE.ConeGeometry(r+0.7,r*1.8,14),mtx(x,h+r*0.9,z));CIRC.push({x,z,r})}
-function gateTower(g,ang,label){const W=4.4,P=2.6,D=7,H=13;const c=Math.cos(ang),s=Math.sin(ang);
+function roundTower(x,z,r=3.4,h=12){LK='walls';TOWERS.push({x,z,r,h});const b=Math.min(groundH(x,z),0)-1;const g=new THREE.CylinderGeometry(r,r*1.05,h-b,14);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*5,uv.getY(i)*(h-b)/4);addGeo('stone',g,mtx(x,b+(h-b)/2,z));addGeo('slate',new THREE.ConeGeometry(r+0.7,r*1.8,14),mtx(x,h+r*0.9,z));CIRC.push({x,z,r});LK=''}
+function gateTower(g,ang,label){LK='walls';g.ang=ang;const W=4.4,P=2.6,D=7,H=13;const c=Math.cos(ang),s=Math.sin(ang);
  for(const sd of[-1,1]){const lx=sd*(W/2+P/2);const x=g.x+lx*c,z=g.z-lx*s;const geo=boxUV(P,H+2,D,(H+2)/4);addGeo('stone',geo,mtx(x,H/2-1,z,ang));addBox(x,z,ang,P/2,D/2)}
  const lin=boxUV(W,H-4.8,D,2);addGeo('stone',lin,mtx(g.x,4.8+(H-4.8)/2,g.z,ang));
  const roof=new THREE.ConeGeometry((W+2*P)*0.78,6,4);roof.rotateY(Math.PI/4);addGeo('slate',roof,mtx(g.x,H+3,g.z,ang));
- lamp(g.x+(W/2+P+0.3)*c*0,3.6,g.z,true);
+ LK='';lamp(g.x+(W/2+P+0.3)*c*0,3.6,g.z,true);
 }
 {
  const north=[[-86,riverZ(-86)-6.5],[-86,-56],[90,-56],[92,riverZ(92)-6.5]];
@@ -491,7 +491,7 @@ const SP={};
 }
 /* Rathaus */
 {
- const x=33,z=-19.5,w=16,d=10,m=mtx(x,0,z,0);
+ LK='rathaus';const x=33,z=-19.5,w=16,d=10,m=mtx(x,0,z,0);
  const rk='rh';
  MAT.rhG=lam({map:ctex(256,204,(c,W,H)=>{c.fillStyle='#b8ab98';c.fillRect(0,0,W,H);noise(c,W,H,1500,.15,'#000');c.fillStyle='#2a2230';c.beginPath();c.moveTo(70,H);c.lineTo(70,90);c.arc(128,90,58,Math.PI,0);c.lineTo(186,H);c.fill()},true),emissive:WARM,emissiveMap:ctex(256,204,(c,W,H)=>{c.fillStyle='#000';c.fillRect(0,0,W,H);c.fillStyle='#3a2410';c.beginPath();c.moveTo(70,H);c.lineTo(70,90);c.arc(128,90,58,Math.PI,0);c.lineTo(186,H);c.fill()},true)});
  const up=(mode)=>ctex(256,192,(c,W,H)=>{if(mode==='c'){c.fillStyle='#e0b25a';c.fillRect(0,0,W,H);noise(c,W,H,900,.12,'#000');c.fillStyle='#a8742c';c.fillRect(0,0,14,H);c.fillRect(W-14,0,14,H)}else{c.fillStyle='#000';c.fillRect(0,0,W,H)}[[52,40],[150,40]].forEach(([a,b])=>{if(mode==='c'){c.fillStyle='#8b6a44';c.fillRect(a-6,b-6,66,104)}c.fillStyle=mode==='c'?'#2b3150':'#ffb04a';c.fillRect(a,b,54,92);c.fillStyle=mode==='c'?'#5a4128':'#000';c.fillRect(a+24,b,6,92);c.fillRect(a,b+40,54,6)})});
@@ -504,12 +504,12 @@ const SP={};
  // Erker
  addGeo('rhU',tr(boxUV(2.8,3.2,1.4),0,6.4,d/2+.7),m);const er=new THREE.ConeGeometry(2.1,1.6,4);er.rotateY(Math.PI/4);addGeo('slate',er,m.clone().multiply(mtx(0,8.8,d/2+.7)));
  addBox(x,z,0,w/2,d/2);HOUSES.push({x,z,a:0,hx:w/2,hz:d/2});
- SP.rat={m,front:d/2,doorX:0,w};plaque(SP.rat,'Rathaus',4.1);
+ LK='';SP.rat={m,front:d/2,doorX:0,w};plaque(SP.rat,'Rathaus',4.1);
  plight(x,3.2,z+d/2+2,0xffb060,12,18);glow(x-3,3,z+d/2+.4,2);glow(x+3,3,z+d/2+.4,2);
 }
 /* Kirche Heilig-Kreuz */
 {
- const cx=67,cz=-2,L=26,W=12,H=12;
+ LK='church';const cx=67,cz=-2,L=26,W=12,H=12;
  const g=new THREE.BoxGeometry(L,H,W);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(i<8?W/4:L/4),uv.getY(i)*H/4);
  addGeo('sand',tr(g,0,H/2,0),mtx(cx,0,cz));
  gableRoof(W,L,H,mtx(cx,0,cz,Math.PI/2),'sand',1.3);
@@ -523,46 +523,46 @@ const SP={};
  HOUSES.push({x:cx,z:cz,a:0,hx:L/2,hz:W/2,k:'kirche'},{x:tx,z:cz,a:0,hx:tw/2,hz:tw/2,k:'kirche'});
  // Fenster
  const wt=ctex(64,160,(x,w,h)=>{x.clearRect(0,0,w,h);x.beginPath();x.moveTo(6,h);x.lineTo(6,40);x.quadraticCurveTo(6,4,32,2);x.quadraticCurveTo(58,4,58,40);x.lineTo(58,h);x.closePath();x.fillStyle='#ffb85e';x.fill();x.save();x.clip();['#c7463b','#3f6fb5','#e8c35a','#5d9a4a'].forEach((c,i)=>{x.fillStyle=c;x.globalAlpha=.55;for(let k=0;k<6;k++)x.fillRect((k%2)*32,20+k*24+i*5,30,12)});x.restore();x.strokeStyle='#2a2018';x.lineWidth=4;x.beginPath();x.moveTo(32,10);x.lineTo(32,h);x.stroke()},false);
- const wm=new THREE.MeshBasicMaterial({map:wt,transparent:true,side:THREE.DoubleSide});
- for(let i=0;i<5;i++)for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.5,4.4),wm);p.position.set(cx-L/2+3.5+i*4.8,6,cz+s*(W/2+.03));scene.add(p)}
+ LK='';const wm=new THREE.MeshBasicMaterial({map:wt,transparent:true,side:THREE.DoubleSide});
+ for(let i=0;i<5;i++)for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.5,4.4),wm);p.position.set(cx-L/2+3.5+i*4.8,6,cz+s*(W/2+.03));scene.add(p);(PROCL.church??=[]).push(p)}
  const dr=new THREE.Mesh(new THREE.PlaneGeometry(2.4,3.6),MAT.door);dr.position.set(tx-tw/2-.03,1.8,cz);dr.rotation.y=-Math.PI/2;scene.add(dr);
  glow(tx-tw/2-.6,4,cz,2.6);plight(tx-tw/2-2.5,3,cz,0xffb060,10,18);
- for(let k=0;k<3;k++){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.4,3),wm);p.position.set(tx-tw/2-.03,14+k*0,cz);p.rotation.y=-Math.PI/2;scene.add(p);break}
+ for(let k=0;k<3;k++){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.4,3),wm);p.position.set(tx-tw/2-.03,14+k*0,cz);p.rotation.y=-Math.PI/2;scene.add(p);(PROCL.church??=[]).push(p);break}
 }
 /* Brunnen */
 {
- const x=40,z=1;addGeo('stone',new THREE.CylinderGeometry(3,3.2,.95,8),mtx(x,.48,z));
+ LK='fountain';const x=40,z=1;addGeo('stone',new THREE.CylinderGeometry(3,3.2,.95,8),mtx(x,.48,z));
  const ice=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,.1,8),MAT.ice);ice.position.set(x,.9,z);scene.add(ice);
- addGeo('stone',new THREE.CylinderGeometry(.35,.45,3.4,10),mtx(x,1.7,z));
+ addGeo('stone',new THREE.CylinderGeometry(.35,.45,3.4,10),mtx(x,1.7,z));LK='';(PROCL.fountain??=[]).push(ice);
  CIRC.push({x,z,r:3.2});SP.brunnen={x,z};
 }
 /* Brücke */
 {
- const x=BR.x,z0=BR.zc;
+ LK='bridge';const x=BR.x,z0=BR.zc;
  for(let k=-9;k<9;k+=.5){const z=z0+k+.25,y=bridgeY(z);addGeo('stone',tr(boxUV(5.6,3.2,.56,.6),0,y-1.6,0),mtx(x,0,z));
   for(const s of[-1,1])addGeo('stone',tr(boxUV(.5,1.1,.56,.3),s*2.75,y+.55,0),mtx(x,0,z))}
  for(const s of[-1,1])addBox(x+s*2.75,z0,0,.3,BR.half);
- addGeo('stone',tr(boxUV(3,3,2.4,.6),0,-1,0),mtx(x+3.8,0,z0));
+ addGeo('stone',tr(boxUV(3,3,2.4,.6),0,-1,0),mtx(x+3.8,0,z0));LK='';
  const hut=house({x:x+3.9,z:z0,a:-Math.PI/2,w:2.6,d:2.4,fl:0,ci:4,lit:true});
  SP.bruecke={x,z:z0};plight(x,2.5,z0,0xffb060,9,16);
 }
 /* Kapelle am Oberhof */
 {
- const x=-38,z=57;const g=boxUV(6,6,10,1.5);addGeo('sand',tr(g,0,3,0),mtx(x,0,z));gableRoof(6,10,6,mtx(x,0,z),'sand',1.4);
- addGeo('slate',new THREE.ConeGeometry(.9,3.4,6),mtx(x,6+4.2+1.7,z-3));addBox(x,z,0,3,5);HOUSES.push({x,z,a:0,hx:3,hz:5,k:'kapelle'});
+ LK='chapel';const x=-38,z=57;const g=boxUV(6,6,10,1.5);addGeo('sand',tr(g,0,3,0),mtx(x,0,z));gableRoof(6,10,6,mtx(x,0,z),'sand',1.4);
+ addGeo('slate',new THREE.ConeGeometry(.9,3.4,6),mtx(x,6+4.2+1.7,z-3));LK='';addBox(x,z,0,3,5);HOUSES.push({x,z,a:0,hx:3,hz:5,k:'kapelle'});
  const dr=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2.6),MAT.door);dr.position.set(x,1.3,z-5.03);dr.rotation.y=Math.PI;scene.add(dr);glow(x,3.2,z-5.4,2);
  SP.kapelle={x,z};
 }
 /* Burg */
 {
- const {x,z}=CASTLE;const b=groundH(x,z);
+ LK='castle';const {x,z}=CASTLE;const b=groundH(x,z);
  const g=new THREE.CylinderGeometry(5,5.4,26,16);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*8,uv.getY(i)*6);
  addGeo('stone',g,mtx(x,b+11,z));const ct=new THREE.CylinderGeometry(5.6,5.6,1.2,16);addGeo('stone',ct,mtx(x,b+24.6,z));
  CIRC.push({x,z,r:5.4});
  const N=12,Rr=15;let prev=null;
  for(let i=0;i<=N;i++){const a=i/N*Math.PI*2+Math.PI/2+.26;const p=[x+Math.cos(a)*Rr,z+Math.sin(a)*Rr*1.25];if(prev&&i!==12){const[a1,b1]=prev,[a2,b2]=p;const dx=a2-a1,dz=b2-b1,L=Math.hypot(dx,dz),ang=Math.atan2(dx,dz),mx=(a1+a2)/2,mz=(b1+b2)/2,base=Math.min(groundH(a1,b1),groundH(a2,b2))-3,top=Math.max(groundH(a1,b1),groundH(a2,b2))+5;addGeo('stone',tr(boxUV(1.6,top-base,L,(top-base)/4),0,(top+base)/2,0),mtx(mx,0,mz,ang));addBox(mx,mz,ang,.8,L/2)}prev=p}
  const pb=groundH(x+7,z-6);addGeo('stone',tr(boxUV(10,7,6,1.5),0,pb+3.5-1,0),mtx(x+7,0,z-7,.3));addBox(x+7,z-7,.3,5,3);
- gableRoof(6,10,pb+6,mtx(x+7,0,z-7,.3+Math.PI/2),'stone');
+ gableRoof(6,10,pb+6,mtx(x+7,0,z-7,.3+Math.PI/2),'stone');LK='';
  glow(x+1,groundH(x,z+13)+3.5,z+14.5,3);plight(x+1,groundH(x,z+13)+4,z+15,0xffa040,10,20);
  SP.burg={x,z};
 }
@@ -588,10 +588,10 @@ function validHouse(o){
 }
 
 /* ---------- Gebäude zusammenfügen ---------- */
-for(const k in BUCK){const g=mergeGeometries(BUCK[k],false);if(!g){console.warn('merge',k);continue}const me=new THREE.Mesh(g,MAT[k]);scene.add(me);if(/^[gu]\d|^h(roof|stone|door)$/.test(k))PROC.push(me)}
+for(const k in BUCK){const g=mergeGeometries(BUCK[k],false);if(!g){console.warn('merge',k);continue}const me=new THREE.Mesh(g,MAT[k.split(':').pop()]);scene.add(me);if(k.includes(':'))(PROCL[k.split(':')[0]]??=[]).push(me);if(/^[gu]\d|^h(roof|stone|door)$/.test(k))PROC.push(me)}
 {
  const mg=new THREE.BoxGeometry(.85,1,1.7);const im=new THREE.InstancedMesh(mg,MAT.stone,MERLONS.length);
- MERLONS.forEach(([x,y,z,a],i)=>im.setMatrixAt(i,mtx(x,y,z,a)));scene.add(im);
+ MERLONS.forEach(([x,y,z,a],i)=>im.setMatrixAt(i,mtx(x,y,z,a)));scene.add(im);(PROCL.walls??=[]).push(im);
 }
 
 /* ---------- Straßenlaternen ---------- */
@@ -974,7 +974,19 @@ async function loadHouses(){
   }catch(e){console.warn('Haus',nm,e)}
   setLoad(`Lade Häuser … ${++n}/${total}`)}));
 }
-function setDetail(on){DETAIL.forEach(m=>m.visible=on);PROC.forEach(m=>m.visible=!on);HDEF.forEach(H=>H.ch.copy(on&&H.chD?H.chD:H.chP))}
+const LM={};
+async function loadLandmarks(){
+ const B=c=>new THREE.MeshBasicMaterial({color:c});
+ const LMAT={sand:lam({map:rtex(sandStone,.4),vertexColors:true}),stone:lam({map:rtex(wallStone,.4),vertexColors:true}),slate:lam({color:0x4a5262,map:rtex(plasterTex2,.5),vertexColors:true}),roof:DM.roof,snow:DM.snow,
+  glassR:B(new THREE.Color(1.2,.35,.25)),glassB:B(new THREE.Color(.35,.45,1.15)),glassY:B(new THREE.Color(1.3,1,.4)),glassW:B(new THREE.Color(1.5,.92,.36)),dark:B(0x0b0c12),wood:DM.frame,
+  ochre:lam({color:0xe8b860,map:rtex(plasterTex2,.5),vertexColors:true}),iron:lam({color:0x202024}),ice:lam({color:0xd6e2f0})};
+ const loader=new GLTFLoader();const names=['church','rathaus','bridge','walls','castle','chapel'];let n=0;
+ await Promise.all(names.map(async nm=>{try{const g=await loader.loadAsync(`assets/landmarks/${nm}.glb`);g.scene.updateMatrixWorld(true);LM[nm]=[];
+  g.scene.traverse(o=>{if(o.isMesh){o.material=LMAT[o.material.name]||LMAT.stone;o.visible=false;LM[nm].push(o)}});scene.add(g.scene)}catch(e){console.warn('Bauwerk',nm,e)}
+  setLoad(`Lade Bauwerke … ${++n}/${names.length}`)}));
+}
+function setDetail(on){DETAIL.forEach(m=>m.visible=on);PROC.forEach(m=>m.visible=!on);
+ for(const k in LM){LM[k].forEach(m=>m.visible=on);(PROCL[k]||[]).forEach(m=>m.visible=!on)}HDEF.forEach(H=>H.ch.copy(on&&H.chD?H.chD:H.chP))}
 /* ---------- Realistische Figuren (Blender, MakeHuman-Grundmodell CC0) ---------- */
 async function loadNPCs(){
  const loader=new GLTFLoader(),mc={};let n=0;
@@ -985,6 +997,9 @@ async function loadNPCs(){
    const bb=new THREE.Box3().setFromObject(root);N.h=bb.max.y-bb.min.y}
   catch(e){console.warn('Figur',N.id,e)}
   setLoad(`Lade Figuren … ${++n}/${NPCS.length}`)}));
+ const src=NPCS.find(N=>N.id==='burgwache');if(src&&src.obj.children[0]){const st_=src.obj.children[0].clone(true);const sm=lam({color:0xb8b0a4,map:rtex(wallStone,1.5)});st_.traverse(o=>{if(o.isMesh)o.material=sm});
+  st_.position.set(40,3.4,1);st_.rotation.y=Math.PI*.75;st_.scale.setScalar(.75);scene.add(st_);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.55,.4,.3,10),MAT.stone);cap.position.set(40,3.35,1);scene.add(cap)}
 }
 /* ---------- Schnee & Rauch ---------- */
 const SNOW=2600,sp=new Float32Array(SNOW*3),sv=new Float32Array(SNOW);
@@ -1166,10 +1181,10 @@ st.quality=q0;document.querySelectorAll('#qsel button').forEach(b=>b.setAttribut
 camera.position.set(P.x,P.y,P.z);
 (async()=>{
  try{await Promise.race([document.fonts.load('700 40px Alegreya'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
- await loadKK();await loadNPCs();await loadHouses();applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();
+ await loadKK();await loadNPCs();await loadHouses();await loadLandmarks();applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();
 })();
 requestAnimationFrame(frame);
-if(location.hash==='#dev')window.__k={P,st,applyQuality,DETAIL,HDEF};
+if(location.hash==='#dev')window.__k={P,st,applyQuality,DETAIL,HDEF,WALLS,TOWERS,GATES,PROCL};
 $('go').onclick=()=>{$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Dein Auftragsbuch'+(isTouch?' (Aufträge)':' (B)')+' sagt dir, was du herausfinden sollst. Die Tafel rechts erklärt den Anfang.'),600)};
 }
 </script>
