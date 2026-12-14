@@ -244,7 +244,7 @@ function gateTower(g,ang,label){const W=4.4,P=2.6,D=7,H=13;const c=Math.cos(ang)
 }
 
 /* ---------- Häuser ---------- */
-const HOUSES=[],CHIMNEYS=[],SIGNS=[];
+const HOUSES=[],CHIMNEYS=[],SIGNS=[],FORCESMOKE=[];
 function house(H){
  const {x,z,a,w,d}=H;const fl=H.fl??(rnd()<.55?2:1);const ci=H.ci??Math.floor(rnd()*COLS.length);const lit=H.lit??(rnd()<.72);
  const m=mtx(x,0,z,a);const gk='g'+(H.gi??Math.floor(rnd()*2))+(lit?'L':'D');const uk='u'+ci+(rnd()<.8||lit?'L':'D');
@@ -321,6 +321,11 @@ const SP={};
  SP.ger2=house({x:73,z:18.5,a:Math.PI,w:9,d:10,fl:2,ci:1,lit:false});guildSign(SP.ger2,'gerber');
  SP.faer=house({x:84,z:18.5,a:Math.PI,w:8,d:10,fl:1,ci:2,lit:true});guildSign(SP.faer,'faerber');plaque(SP.faer,'Färberei');
  plight(70,3,29,0xffa050,10,20);
+ SP.spital=house({x:-30,z:-38,a:0,w:14,d:10,fl:2,ci:4,lit:true,gi:1,pitch:1.35});plaque(SP.spital,'Spital');
+ plight(-30,3,-31.5,0xffb060,9,16);
+ SP.bad=house({x:-45,z:22,a:-Math.PI/2,w:8,d:8,fl:1,ci:2,lit:true,gi:0});plaque(SP.bad,'Badstube');FORCESMOKE.push(CHIMNEYS.at(-1));
+ plight(-50,2.8,22,0xffa040,9,14);
+ SP.korn=house({x:6,z:22,a:Math.PI,w:16,d:10,fl:2,ci:0,lit:false,gi:1,pitch:1.3});plaque(SP.korn,'Kornhaus');
 }
 /* Rathaus */
 {
@@ -453,7 +458,7 @@ stall(26.5,-5,Math.PI/2);stall(26.5,6,Math.PI/2);stall(32,14.5,0);stall(42,14.5,
 [[60,-35.5],[61,-35.2],[66.5,-35.3],[67.6,-35.6],[30,-35],[69,-35.4]].forEach(([x,z])=>PL('barrel',x,z,rnd()*6,5));
 PL('resource_lumber',71,-35.6,.2,3.5);PL('wheelbarrow',-68,15.4,1,4.5);PL('crate_B_small',10,1.2,0,4.5);PL('sack',18.6,-7.4,0,5);PL('sack',18.8,-6.6,1,5);
 [[60,28],[63,30],[66,28],[76,31],[79,28]].forEach(([x,z])=>PL('bucket_water',x,z,0,13));[[60,28],[63,30],[66,28],[76,31],[79,28]].forEach(([x,z])=>CIRC.push({x,z,r:.9}));
-PL('pallet',37,24.6,0,5);PL('crate_A_big',31,24.2,.3,4.5);PL('wheelbarrow',-93,18,2,4.5);
+PL('pallet',37,24.6,0,5);[[2,15.6],[3,15.9],[11.5,15.7],[12.5,16]].forEach(([x,z])=>PL('sack',x,z,rnd()*6,5));PL('wheelbarrow',-0.5,15,.4,4.5);PL('crate_A_big',13.6,15.8,.2,4.5);PL('bucket_water',-50,25.5,0,6);PL('resource_lumber',-41,16.4,0,3.5);PL('crate_A_big',31,24.2,.3,4.5);PL('wheelbarrow',-93,18,2,4.5);
 // Trockengestelle Gerber/Färber
 {
  const hide=lam({color:0x8a5a32,side:THREE.DoubleSide});const cloth=['#b3262f','#2f4fa0','#d6a12a','#2f4fa0'];
@@ -464,6 +469,13 @@ PL('pallet',37,24.6,0,5);PL('crate_A_big',31,24.2,.3,4.5);PL('wheelbarrow',-93,1
   addBox(x,z,0,2,.3)}
 }
 
+/* ---------- Pranger ---------- */
+{
+ const x=23,z=15.5;const pm=lam({color:0x9a9288});[[new THREE.CylinderGeometry(1.1,1.2,.35,8),.18],[new THREE.CylinderGeometry(.85,.9,.3,8),.5],[new THREE.CylinderGeometry(.24,.3,3.2,8),2.2],[new THREE.ConeGeometry(.4,.5,8),4.05]].forEach(([g,y])=>{const m=new THREE.Mesh(g,pm);m.position.set(x,y,z);scene.add(m)});
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.2,.04,6,14),MAT.iron);ring.position.set(x,1.75,z+.28);scene.add(ring);
+ const ch=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.5,4),MAT.iron);ch.position.set(x,1.95,z+.25);scene.add(ch);
+ CIRC.push({x,z,r:1.1});SP.pranger={x,z};
+}
 /* ---------- Infotafeln ---------- */
 function infoBoard(id,x,z,a,title){const g=new THREE.Group();
  for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,2,.12),MAT.wood);p.position.set(s*.75,1,0);g.add(p)}
@@ -565,9 +577,34 @@ const NPCS=[
   t:[['Warum steht hier eine Burg?','Im Jahr 1227 kaufte der Stauferkönig Heinrich, der Sohn Kaiser Friedrichs II., hier eine kleine Burg, um das Weisstal zu kontrollieren. Wer die Burg hält, überwacht den Weg zwischen Rheinebene und Lothringen.'],
      ['Was hat die Burg mit der Stadt zu tun?','Unterhalb der Burg wuchs die Stadt. Die Stadtmauer wurde später sogar an die Burgmauer angeschlossen. Burg und Stadt gehörten zusammen: Die Burg schützte, die Stadt lieferte Menschen, Waren und Abgaben.'],
      ['Was siehst du von hier oben?','Unten die Stadt mit Kirche und Markt in der Mitte, die Weiss mittendurch. Am Hang die Reben, am Fluss die Gerber, an den Toren die Schmiede. Von hier oben erkennt man gut, wie die Stadt geordnet ist.']]},
+ {id:'spital',name:'Meister Burkhard',role:'Spitalmeister',x:-26.5,z:-31.6,a:0,L:{robe:'#3a3a4a',tunic:'#5a5a6a',hat:'cap',hc:'#2a2a3a',beard:true,hair:'#8a8078'},
+  hi:'Willkommen im Spital. Hier ist Platz für alle, die Hilfe brauchen.',
+  t:[['Wer lebt im Spital?','Alte Menschen, die nicht mehr für sich sorgen können, Kranke, Arme und Waisen. Auch Pilger und Reisende finden hier für eine Nacht ein Bett. Wohlhabende Bürger können sich einen Platz für ihr Alter kaufen.'],
+     ['Wer bezahlt das alles?','Bürger schenken oder vererben dem Spital Geld, Äcker und Weinberge – dafür wird für ihr Seelenheil gebetet. Von diesen Einnahmen lebt das Spital. Der Rat der Stadt passt auf, dass alles richtig verwaltet wird.'],
+     ['Warum steht das Spital hier hinten an der Mauer?','Hier ist es ruhiger als am Markt, und es gibt Platz für Garten, Ställe und Vorratskeller. Kranke brauchen Ruhe. Und wenn eine Seuche umgeht, soll sie sich nicht gleich in der ganzen Stadt verbreiten.']]},
+ {id:'bader',name:'Hans',role:'Bader',x:-50.4,z:21.2,a:-Math.PI/2,L:{robe:'#5a4a3a',tunic:'#e8e0d0',apron:'#c8c0b0',hat:'hair',hair:'#6a4a2a'},
+  hi:'Heute ist Badetag! Das Wasser ist schon heiß.',
+  t:[['Was macht man in der Badstube?','Man wäscht sich, schwitzt im heißen Dampf und lässt sich die Haare schneiden. Ich ziehe auch Zähne, lasse zur Ader und verbinde Wunden. Für viele bin ich der einzige „Arzt“, den sie bezahlen können.'],
+     ['Warum ist die Badstube hier unten beim Fluss?','Ich brauche viel Wasser und viel Holz für das Feuer. Der Fluss ist gleich da, und das Feuerholz kommt über die Brücke und durchs Tor herein.'],
+     ['Wer geht denn baden?','Viele kommen jede Woche, Männer und Frauen. In der Badstube erfährt man auch alle Neuigkeiten aus der Stadt.']]},
+ {id:'korn',name:'Veit',role:'Kornmesser',x:8,z:15.8,a:Math.PI,L:{robe:'#5a4a2a',tunic:'#8a7a4a',hat:'hood',hc:'#6a5a3a',beard:true},
+  hi:'Jeder Sack wird gemessen – ich passe auf, dass niemand betrogen wird.',
+  t:[['Was ist ein Kornhaus?','Hier lagert das Getreide der Stadt. Bauern aus dem Umland verkaufen hier ihr Korn, und die Stadt legt Vorräte für schlechte Zeiten an.'],
+     ['Warum braucht die Stadt Vorräte?','Nach einer Missernte wird das Brot teuer, und die Armen hungern. Dann verkauft der Rat Korn aus dem Vorrat zu einem gerechten Preis. So bleibt die Stadt satt und ruhig.'],
+     ['Warum liegt das Kornhaus gleich beim Markt?','Die Bauern bringen ihr Korn mit Wagen zum Markt, die Bäcker kaufen gleich hier ein, und der Rat im Rathaus hat alles im Blick. Kurze Wege für alle!']]},
+ {id:'buergerin',name:'Agnes',role:'Bürgersfrau',x:-20.3,z:-12,a:Math.PI/2,L:{robe:'#4a5a3a',tunic:'#7a3a3a',apron:'#d8d0c0',hat:'kerchief'},
+  hi:'Grüß dich! Ich muss noch Wasser holen, und das Herdfeuer braucht Holz.',
+  t:[['Wie wohnt ihr?','Unten im Haus ist die Werkstatt meines Mannes, er ist Schuster. Oben wohnen wir mit den Kindern, dem Gesellen und der Magd. Wohnen und arbeiten – alles unter einem Dach.'],
+     ['Was heißt es, Bürger zu sein?','Mein Mann hat das Bürgerrecht. Dafür zahlt er Steuern, hält Wache auf der Mauer und muss beim Löschen helfen, wenn es brennt. Dafür darf er ein Handwerk treiben und steht unter dem Schutz der Stadt.'],
+     ['Woher bekommt ihr euer Wasser?','Trinkwasser holen wir am Brunnen. Das Flusswasser nehmen wir höchstens zum Putzen – flussabwärts von den Gerbern würde ich es nicht einmal dafür nehmen!']]},
+ {id:'kind',name:'Lene',role:'Tochter des Bäckers',x:36.3,z:5.4,a:Math.PI*.8,L:{robe:'#7a3a4a',tunic:'#a05a4a',hat:'kerchief',hc:'#e8c070'},kid:true,
+  hi:'Psst! Ich soll eigentlich Wasser holen.',
+  t:[['Gehst du zur Schule?','Nein. Ich helfe meinem Vater in der Backstube und meiner Mutter im Haus. Mein Bruder lernt ein wenig lesen und rechnen, weil er später die Bäckerei übernehmen soll.'],
+     ['Was spielt ihr im Winter?','Wir schlittern auf dem Eis am Brunnen und machen Schneeballschlachten. Aber nur, wenn die Arbeit getan ist!'],
+     ['Was willst du später werden?','Lehrlinge in den Zünften sind fast immer Jungen. Aber die Frauen der Meister arbeiten überall mit – und eine Witwe darf die Werkstatt manchmal sogar weiterführen.']]},
 ];
 const LABELS=[];
-for(const n of NPCS){const g=person(n.L);g.position.set(n.x,floorH(n.x,n.z),n.z);g.rotation.y=n.a;scene.add(g);n.obj=g;n.base=n.a;CIRC.push({x:n.x,z:n.z,r:.45});INTER.push({kind:'npc',id:n.id,x:n.x,z:n.z,obj:g,name:n.name,npc:n});
+for(const n of NPCS){const g=person(n.L);if(n.kid)g.scale.setScalar(.72);g.position.set(n.x,floorH(n.x,n.z),n.z);g.rotation.y=n.a;scene.add(g);n.obj=g;n.base=n.a;CIRC.push({x:n.x,z:n.z,r:.45});INTER.push({kind:'npc',id:n.id,x:n.x,z:n.z,obj:g,name:n.name,npc:n});
  const el=document.createElement('div');el.className='tag';el.innerHTML=`${n.name}<i>${n.role}</i>`;el.hidden=true;$('tags').appendChild(el);LABELS.push({el,n})}
 
 const INFOS={
@@ -579,6 +616,10 @@ const INFOS={
  kirche:{t:'Heilig-Kreuz-Kirche',b:['Mit dem Bau der Kirche wurde um 1230 begonnen, bis ins 16. Jahrhundert wurde an ihr weitergebaut. Die Stadt wuchs von einem älteren Kern rund um die Kirche aus.','Die Kirche liegt im Zentrum, nah am Markt: Glaube und Alltag gehörten im Mittelalter eng zusammen. Die Glocken gaben der Stadt den Takt.']},
  bruecke:{t:'Die Wehrbrücke',b:['Die Weiss fließt mitten durch Kaysersberg. Eine Brücke verbindet die Altstadt mit der Vorstadt auf der anderen Seite.','1514 wurde die alte Holzbrücke durch eine steinerne Brücke ersetzt, mit einem kleinen Bau in der Mitte. Ihre Brüstung war für die Verteidigung eingerichtet.'],a:'Der Fluss ist Lebensader und Grenze zugleich: Er liefert Wasser für die Handwerker und schützt die Stadt von Süden.'},
  kapelle:{t:'Kapelle am Oberhof',b:['Am anderen Ufer, gegenüber der Brücke, steht die Kapelle am Oberhof. Sie wurde 1391 erbaut.','Die Stadt ist über den Fluss hinausgewachsen: Erst lag die Siedlung zwischen Burg und Fluss, später entstanden Häuser auch am Südufer.']},
+spital:{t:'Das Spital',b:['Im Spital wurden alte Menschen, Kranke, Arme, Waisen und Reisende versorgt. Wer genug Geld hatte, konnte sich dort auch einen Platz für das Alter kaufen.','Das Spital lebte von Stiftungen: Bürger schenkten oder vererbten Geld, Äcker und Weinberge. Der Rat der Stadt führte die Aufsicht. Es lag ruhiger, abseits vom Markt, mit Platz für Garten, Ställe und Vorräte.'],a:'In Kaysersberg erinnert die Straße „Rue de l’Ancien Hôpital“ (Straße des alten Spitals) an das Spital. Dahinter steht in der Stadtmauer der Spitalturm aus der Zeit um 1430.'},
+ badstube:{t:'Die Badstube',b:['In der Badstube wusch man sich, schwitzte im heißen Dampf und ließ sich die Haare schneiden. Viele gingen jede Woche hin – sie war auch ein Treffpunkt für Neuigkeiten.','Der Bader war Bademeister, Friseur und Wundarzt zugleich: Er zog Zähne, ließ zur Ader und verband Wunden. Die Badstube braucht viel Wasser und viel Feuerholz – deshalb liegt sie nah am Fluss.'],a:'Ein altes Badehaus steht in Kaysersberg tatsächlich nahe der Brücke, bei der Schmiedgasse.'},
+ kornhaus:{t:'Das Kornhaus',b:['Im Kornhaus lagert die Stadt Getreide. Bauern aus dem Umland verkaufen hier ihr Korn, Bäcker und Bürger kaufen ein. Ein Kornmesser prüft jedes Maß.','Für schlechte Jahre legt der Rat Vorräte an. Nach einer Missernte verkauft er Korn zu einem gerechten Preis, damit niemand hungern muss. Darum liegt das Kornhaus nah am Markt und am Rathaus.']},
+ pranger:{t:'Der Pranger',b:['Wer auf dem Markt betrogen hatte – zum Beispiel mit falschen Gewichten – oder andere kleine Vergehen begangen hatte, wurde hier an den Pranger gestellt. Mit einem Eisenring am Hals musste er stundenlang vor allen Leuten stehen.','Die Strafe sollte beschämen. Deshalb steht der Pranger dort, wo die meisten Menschen vorbeikommen: mitten auf dem Markt.']},
  burg:{t:'Die Reichsburg',b:['1227 kaufte der Stauferkönig Heinrich hier eine kleine Burg, um das Tal der Weiss zu kontrollieren. Sie wurde zu einer mächtigen Festung ausgebaut.','Der runde Bergfried steht auf dem höchsten Punkt. Von hier aus lässt sich der Weg flussaufwärts und flussabwärts überwachen. Unterhalb der Burg entstand die Stadt.'],a:'Schau von hier hinunter: Erkennst du Markt, Kirche, Fluss, Gerberviertel und Rebhänge wieder?'},
 };
 infoBoard('willkommen',-95,17.3,-Math.PI/2,'Willkommen');
@@ -590,6 +631,10 @@ infoBoard('kirche',45.2,-7.5,-Math.PI/2,'Heilig-Kreuz');
 infoBoard('bruecke',-60,27.3,Math.PI/2,'Wehrbrücke');
 infoBoard('kapelle',-44,51.5,Math.PI,'Oberhof-Kapelle');
 infoBoard('burg',7,-98,0,'Reichsburg');
+infoBoard('spital',-38.8,-32.2,0,'Spital');
+infoBoard('badstube',-50.2,17.6,-Math.PI/2,'Badstube');
+infoBoard('kornhaus',-4,15.2,Math.PI,'Kornhaus');
+INTER.push({kind:'sign',id:'pranger',x:23,z:15.5,name:'Pranger'});
 
 /* ---------- KayKit-Modelle (CC0) ---------- */
 async function loadKK(){
@@ -620,7 +665,7 @@ const SNOW=2600,sp=new Float32Array(SNOW*3),sv=new Float32Array(SNOW);
 for(let i=0;i<SNOW;i++){sp[i*3]=-100+R(-35,35);sp[i*3+1]=R(-5,25);sp[i*3+2]=13+R(-35,35);sv[i]=R(.6,1.4)}
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
 const snow=new THREE.Points(sg,new THREE.PointsMaterial({map:flakeTex,size:.13,transparent:true,depthWrite:false,color:0xffffff,opacity:.9}));snow.frustumCulled=false;scene.add(snow);
-const SMOKE=[];{const ch=CHIMNEYS.filter(()=>rnd()<.22).slice(0,26);for(const c of ch)for(let k=0;k<5;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:.3}));s.position.copy(c);scene.add(s);SMOKE.push({s,o:c,t:k/5,dr:R(.2,.6)})}}
+const SMOKE=[];{const ch=[...FORCESMOKE,...CHIMNEYS.filter(c=>!FORCESMOKE.includes(c)&&rnd()<.22).slice(0,26)];for(const c of ch)for(let k=0;k<5;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:.3}));s.position.copy(c);scene.add(s);SMOKE.push({s,o:c,t:k/5,dr:R(.2,.6)})}}
 
 /* ---------- Spielzustand ---------- */
 const P={x:-100,z:13,yaw:-Math.PI/2,pitch:.02,y:1.7};
@@ -683,6 +728,8 @@ const TASKS=[
  {q:'Warum steht die Schmiede gleich am Stadttor?',tip:'Die Schmiede ist beim Obertor im Westen, wo du hereingekommen bist.',by:[['npc','schmied',0],['npc','schmied',1]],m:'Am Tor kommen Fuhrleute mit Pferden und Wagen an. Feuer und Lärm bleiben am Rand.'},
  {q:'Warum wohnen die Winzer im Norden der Stadt?',tip:'Folge dem Weg vom Markt Richtung Burg und bieg in die Winzergasse ein.',by:[['npc','winzerin',0]],m:'Vom Burgtor ist es nicht weit zu den Reben am Hang. Unter den Häusern liegen die Weinkeller.'},
  {q:'Wozu braucht die Stadt eine Mauer?',tip:'Sprich mit dem Torwächter am Obertor oder lies die Tafel dort.',by:[['npc','wache',0],['sign','mauer']],m:'Die Mauer schützt die Stadt und zeigt: Hier drinnen gilt Stadtrecht.'},
+ {q:'Wer kümmert sich um Alte, Kranke und Arme?',tip:'Folge der Oberen Gasse nach Westen, bis zum großen Haus an der Mauer.',by:[['npc','spital',0],['npc','spital',1],['sign','spital']],m:'Das Spital an der ruhigen Mauer versorgt Alte, Kranke, Arme und Reisende. Es lebt von Stiftungen der Bürger.'},
+ {q:'Warum liegt das Kornhaus gleich beim Markt?',tip:'Das große Lagerhaus steht an der Hauptstraße, westlich vom Markt.',by:[['npc','korn',2],['sign','kornhaus']],m:'Bauern liefern, Bäcker kaufen, der Rat wacht – alles am Markt. Vorräte schützen vor Hunger.'},
  {q:'Warum steht über der Stadt eine Burg?',tip:'Nimm den Burgweg durch das Burgtor im Norden den Hang hinauf.',by:[['npc','burgwache',0],['sign','burg']],m:'Die Burg kontrolliert das Weisstal, den Weg zwischen Rheinebene und Lothringen. Unter ihr wuchs die Stadt.'},
 ];
 TASKS.forEach(t=>{t.done=false;t.showTip=false});
@@ -691,7 +738,7 @@ function checkTask(kind,id,idx){for(const t of TASKS){if(t.done)continue;if(t.by
   if(kind==='npc')$('dText').insertAdjacentHTML('beforeend','<br><small style="color:#b3262f;font-weight:700">✔ Auftrag erledigt – steht jetzt in deinem Auftragsbuch.</small>')}}}
 function renderBook(){
  const all=TASKS.every(t=>t.done);$('bSum').hidden=!all;
- if(all)$('bSum').innerHTML='<h3>Das hast du herausgefunden</h3><table><tr><td>In der Mitte</td><td>Markt, Rathaus, Kirche, Kaufleute: Handel, Verwaltung und Glaube brauchen viele Menschen und kurze Wege.</td></tr><tr><td>Am Stadtrand</td><td>Schmiede, Gerber und Färber: Feuer, Lärm und Gestank sollen die Stadt nicht stören.</td></tr><tr><td>Am Fluss</td><td>Gerber und Färber brauchen viel Wasser – flussabwärts, damit ihr Schmutzwasser die Stadt verlässt.</td></tr><tr><td>Am Tor und Hang</td><td>Schmiede bei den Fuhrleuten, Winzer nah an ihren Reben: kurze Wege zu Kunden und Rohstoffen.</td></tr><tr><td>Oben und außen</td><td>Burg und Mauer schützen die Stadt und kontrollieren das Tal.</td></tr></table><p style="margin:10px 0 0"><b>Merke:</b> Jedes Gewerbe liegt dort, wo es das findet, was es braucht – und wo es andere am wenigsten stört. So entsteht die funktionsräumliche Gliederung der Stadt.</p>';
+ if(all)$('bSum').innerHTML='<h3>Das hast du herausgefunden</h3><table><tr><td>In der Mitte</td><td>Markt, Rathaus, Kirche, Kaufleute, Kornhaus und Pranger: Handel, Verwaltung, Vorräte und Glaube brauchen viele Menschen und kurze Wege.</td></tr><tr><td>Am Stadtrand</td><td>Schmiede, Gerber und Färber: Feuer, Lärm und Gestank sollen die Stadt nicht stören.</td></tr><tr><td>Am Fluss</td><td>Gerber und Färber brauchen viel Wasser – flussabwärts, damit ihr Schmutzwasser die Stadt verlässt. Auch die Badstube braucht Wasser und Feuerholz.</td></tr><tr><td>Am Tor und Hang</td><td>Schmiede bei den Fuhrleuten, Winzer nah an ihren Reben: kurze Wege zu Kunden und Rohstoffen.</td></tr><tr><td>Ruhig an der Mauer</td><td>Das Spital: Kranke brauchen Ruhe und Platz für Garten und Vorräte.</td></tr><tr><td>Oben und außen</td><td>Burg und Mauer schützen die Stadt und kontrollieren das Tal.</td></tr></table><p style="margin:10px 0 0"><b>Merke:</b> Jedes Gewerbe liegt dort, wo es das findet, was es braucht – und wo es andere am wenigsten stört. So entsteht die funktionsräumliche Gliederung der Stadt.</p>';
  $('bList').innerHTML=TASKS.map((t,i)=>`<li class="${t.done?'ok':''}"><span class="box"></span><div><b>${t.q}</b>${t.done?`<div class="merk">${t.m}</div>`:`<div class="tip">${t.showTip?t.tip:`<button data-i="${i}">Tipp zeigen</button>`}</div>`}</div></li>`).join('');
  $('bList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{TASKS[b.dataset.i].showTip=true;renderBook()});
 }
@@ -755,7 +802,7 @@ function frame(){
  const pr=$('prompt');if(st.target){pr.hidden=false;pr.innerHTML=(isTouch?'':'<b>E</b> · ')+(st.target.kind==='npc'?`Mit ${st.target.name} sprechen`:`Tafel lesen: ${st.target.name}`)}else pr.hidden=true;
  if(isTouch)$('bTalk').hidden=!st.target;
  // NPCs
- for(const n of NPCS){const g=n.obj;let ta=n.base;const dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(n.talking||d<4.5)ta=Math.atan2(dx,dz);let da=((ta-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=da*Math.min(1,dt*4);g.scale.y=1+Math.sin(T*1.6+n.x)*.008}
+ for(const n of NPCS){const g=n.obj;let ta=n.base;const dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(n.talking||d<4.5)ta=Math.atan2(dx,dz);let da=((ta-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=da*Math.min(1,dt*4);g.scale.y=(n.kid?.72:1)*(1+Math.sin(T*1.6+n.x)*.008)}
  // Namen
  for(const{el,n}of LABELS){const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>14||st.panel==='map'){el.hidden=true;continue}tmpV.set(n.x,n.obj.position.y+2.35,n.z).project(camera);if(tmpV.z>1){el.hidden=true;continue}el.hidden=false;el.style.left=(tmpV.x*.5+.5)*innerWidth+'px';el.style.top=(-tmpV.y*.5+.5)*innerHeight+'px';el.style.opacity=Math.min(1,(14-d)/4)}
  // Schnee
@@ -775,5 +822,6 @@ camera.position.set(P.x,P.y,P.z);
  await loadKK();setLoad('Bereit.');$('go').disabled=false;$('go').focus();
 })();
 requestAnimationFrame(frame);
+if(location.hash==='#dev')window.__k={P,st};
 $('go').onclick=()=>{$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Dein Auftragsbuch'+(isTouch?' (Aufträge)':' (B)')+' sagt dir, was du herausfinden sollst. Die Tafel rechts erklärt den Anfang.'),600)};
 }
