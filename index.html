@@ -27,6 +27,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <style>
 #start{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(18,24,48,.55),rgba(18,24,48,.85));z-index:30;overflow:auto}
 #start .panel{max-width:620px;width:100%;padding:28px 28px 22px}
+#start .links{font-size:14px;margin:6px 0 12px}#start .links a{color:var(--red);font-weight:700}
 #start h1{font-size:clamp(32px,6vw,48px);color:var(--red)}
 #start .sub{font-family:Alegreya,serif;font-size:20px;margin:6px 0 14px;color:var(--muted)}
 #start .task{font-size:17px;margin:0 0 14px}
@@ -55,7 +56,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
    <span><b>Sprechen</b> bei Personen</span><span><b>Karte</b> Stadtplan</span><span><b>Aufträge</b> Auftragsbuch</span>
   </div>
   <div id="qsel" role="radiogroup" aria-label="Grafikqualität"><span>Grafik:</span><button data-q="hoch" role="radio">Hoch (Laptop)</button><button data-q="normal" role="radio">Normal (iPad)</button></div>
-  <button id="go" disabled>Losgehen</button><span id="load">Lade …</span>
+  <p class="links"><a href="begleitbogen.html" target="_blank">Begleitbogen zum Ausdrucken</a> · <a href="lehrkraft.html" target="_blank">Hinweise für Lehrkräfte</a></p>
+  <button id="go" disabled>Losgehen</button><button id="goOn" class="ghost" hidden>Fortsetzen</button><span id="load">Lade …</span>
   <p class="note">Rohbau: Gebäude vereinfacht, Personen und ihre Namen sind erfunden. Lage von Burg, Fluss, Brücke, Kirche und Markt orientiert sich am echten Kaysersberg.</p>
  </div>
 </div>
@@ -120,6 +122,16 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #bList .merk{margin-top:4px;padding:6px 10px;background:#fbeeee;border-radius:8px;font-size:15px}
 #bList .tip{margin-top:4px;color:var(--muted);font-size:14px}
 #bList .tip button{min-height:32px;padding:2px 10px;font-size:14px}
+#bEnd{margin:14px 0 12px;padding:14px 16px;background:#f6efe3;border-radius:12px}#bEnd h3{font-size:20px;color:var(--red);margin-bottom:4px}#bEnd p{margin:4px 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}button.ghost{background:transparent}
+#quiz,#res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:27;width:min(760px,95vw);max-height:90vh;overflow:auto;padding:22px 24px 18px}
+#quiz h2,#res h2{font-size:28px;color:var(--red);margin-bottom:6px}#quiz .lead{margin:0 0 10px}
+#quiz .who{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}#quiz .who label{display:flex;flex-direction:column;font-weight:700;font-size:14px}#quiz input[type=text],#quiz .who input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px;min-height:40px}
+#quiz fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px 8px;margin:0 0 10px}#quiz legend{font-weight:700;padding:0 4px}#quiz fieldset label{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;cursor:pointer}#quiz input[type=radio]{margin-top:4px;width:18px;height:18px;flex:none}
+#quiz .fb{font-size:14px;margin-top:4px}#quiz .fb.ok{color:#2c6e3a;font-weight:700}#quiz .fb.no{color:var(--red)}#qzMsg{font-weight:700;color:var(--red);min-height:1.2em}
+#res table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:15px}#res td{border:1px solid var(--line);padding:6px 8px}#res td:nth-child(odd){font-weight:700;background:#f1f2f6;width:22%}
+#res h3{font-size:19px;margin:10px 0 4px;color:var(--red)}#res ol{padding-left:22px;margin:4px 0}#res li{margin:4px 0}#res ol.qz li span{font-weight:700;margin-left:6px}#res ol.qz li.ok span{color:#2c6e3a}#res ol.qz li.no span{color:var(--red)}#res .code{margin-top:12px;font-size:15px}
+@media print{html,body{height:auto!important;overflow:visible!important;background:#fff!important}body>*:not(#res){display:none!important}#res{position:static;transform:none;width:auto;max-height:none;overflow:visible;box-shadow:none;background:#fff;padding:0}#res .noprint{display:none}canvas{display:none}}
 #bSum{margin:4px 0 14px;padding:14px 16px;background:#eef0f5;border-radius:12px}
 #bSum h3{font-size:22px;color:var(--red);margin-bottom:6px}
 #bSum table{border-collapse:collapse;width:100%;font-size:15px}
@@ -127,7 +139,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #bSum td:first-child{font-weight:700;width:34%}
 #bClose{margin-top:10px;float:right}
 </style>
-<div id="book" class="panel" hidden><h2>Auftragsbuch</h2><div class="lead">Leitfrage: Warum wohnt und arbeitet wer wo in Kaysersberg?</div><div id="bSum" hidden></div><ul id="bList"></ul><button id="bClose">Zurück in die Stadt (B)</button></div>
+<div id="book" class="panel" hidden><h2>Auftragsbuch</h2><div class="lead">Leitfrage: Warum wohnt und arbeitet wer wo in Kaysersberg?</div><div id="bSum" hidden></div><ul id="bList"></ul><div id="bEnd"></div><button id="bClose">Zurück in die Stadt (B)</button></div>
+<div id="quiz" class="panel" hidden><h2>Abschlussquiz</h2><p class="lead">Neun Fragen zur Leitfrage. Wähle jeweils die beste Antwort.</p><div id="qzBody"></div><p id="qzMsg" role="status"></p><div class="row"><button id="qzGo">Auswerten</button><button id="qzRes" hidden>Ergebnisbogen ansehen</button><button id="qzBack" class="ghost">Zurück zum Auftragsbuch</button></div></div>
+<div id="res" class="panel" hidden><div id="resBody"></div><div class="row noprint"><button id="resPrint">Drucken / als PDF speichern</button><button id="resBack" class="ghost">Zurück</button></div></div>
 <div id="info" class="panel" hidden><h2 id="iTitle"></h2><div id="iBody"></div><button id="iClose">Schließen</button></div>
 
 <style>
@@ -136,6 +150,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #mapc{width:100%;height:100%;display:block;background:#e9edf3}
 #legend{padding:16px 16px 12px;overflow:auto;border-left:1px solid var(--line)}
 #legend h2{font-size:26px;color:var(--red)}
+#legend .osm{font-size:12px;color:var(--muted);margin-top:10px}#legend .osm a{color:inherit}
 #legend .sub{color:var(--muted);font-size:14px;margin:2px 0 10px}
 #legend ul{list-style:none;margin:0;padding:0}
 #legend li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
@@ -145,7 +160,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #mapClose{margin-top:10px;width:100%}
 @media(max-width:760px){#map .card{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 42%}#legend{border-left:0;border-top:1px solid var(--line)}}
 </style>
-<div id="map" hidden><div class="card panel"><canvas id="mapc"></canvas><aside id="legend"><h2>Stadtplan</h2><div class="sub">Farbige Viertel hast du schon entdeckt. Roter Pfeil: du. Rote Kreise: Personen, braune: Infotafeln (gefüllt = schon besucht).</div><ul id="lg"></ul><button id="mapClose">Zurück in die Stadt (M)</button></aside></div></div>
+<div id="map" hidden><div class="card panel"><canvas id="mapc"></canvas><aside id="legend"><h2>Stadtplan</h2><div class="sub">Farbige Viertel hast du schon entdeckt. Roter Pfeil: du. Rote Kreise: Personen, braune: Infotafeln (gefüllt = schon besucht).</div><ul id="lg"></ul><button id="mapClose">Zurück in die Stadt (M)</button><p class="osm">Grundriss nach © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende</p></aside></div></div>
 
 <style>
 #touch{position:fixed;inset:0;z-index:8;pointer-events:none}
@@ -1132,7 +1147,7 @@ const SMOKE=[];{const ch=[...FORCESMOKE,...CHIMNEYS.filter(c=>!FORCESMOKE.includ
 const P={x:-318,z:-132.5,yaw:-Math.PI/2,pitch:.02,y:1.7};
 const st={started:false,locked:false,panel:null,keys:{},target:null,qSeen:new Set(),pSeen:new Set(),sSeen:new Set(),rSeen:new Set(),inside:null,outside:null,joy:{x:0,y:0},cur:null};
 const nQ=QUARTERS.length,nP=NPCS.length,nS=INTER.filter(i=>i.kind==='sign').length;
-function hud(){$('cR').textContent=`Räume ${st.rSeen.size}/4`;$('cA').textContent=`Aufträge ${TASKS.filter(t=>t.done).length}/${TASKS.length}`;$('cQ').textContent=`Viertel ${st.qSeen.size}/${nQ}`;$('cP').textContent=`Gespräche ${st.pSeen.size}/${nP}`;$('cS').textContent=`Tafeln ${st.sSeen.size}/${nS}`}
+function hud(){saveGame();$('cR').textContent=`Räume ${st.rSeen.size}/4`;$('cA').textContent=`Aufträge ${TASKS.filter(t=>t.done).length}/${TASKS.length}`;$('cQ').textContent=`Viertel ${st.qSeen.size}/${nQ}`;$('cP').textContent=`Gespräche ${st.pSeen.size}/${nP}`;$('cS').textContent=`Tafeln ${st.sSeen.size}/${nS}`}
 let toastT=0;function toast(t,s){$('tT').textContent=t;$('tS').textContent=s||'';$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),4800)}
 
 /* Steuerung */
@@ -1144,7 +1159,7 @@ canvas.addEventListener('mousedown',e=>{if(!st.started||st.panel||isTouch)return
 addEventListener('mouseup',()=>{drag=null});
 addEventListener('mousemove',e=>{if(st.panel)return;if(st.locked){look(e.movementX,e.movementY)}else if(drag){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}});
 function look(dx,dy){P.yaw-=dx*.0024;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-dy*.0024))}
-addEventListener('keydown',e=>{st.keys[e.code]=true;
+addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;st.keys[e.code]=true;
  if(e.code==='KeyT'&&st.started)auToggle();
  if(e.code==='KeyM'&&st.started){st.panel==='map'?closePanel():(st.panel||openMap())}
  if(e.code==='KeyB'&&st.started){st.panel==='book'?closePanel():(st.panel||openBook())}
@@ -1181,7 +1196,7 @@ function renderOpts(n){const o=$('dOpts');o.innerHTML='';n.t.forEach(([q,a],i)=>
 function openInfo(id){const I=INFOS[id];st.panel='info';$('iTitle').textContent=I.t;$('iBody').innerHTML=I.b.map(p=>`<p>${p}</p>`).join('')+(I.a?`<p class="aside">${I.a}</p>`:'');$('info').hidden=false;updHint();if(!st.sSeen.has(id)){st.sSeen.add(id);hud()}checkTask('sign',id);setTimeout(()=>$('iClose').focus({preventScroll:true}),0)}
 $('iClose').onclick=closePanel;$('mapClose').onclick=closePanel;
 $('map').addEventListener('click',e=>{if(e.target.id==='map')closePanel()});
-function closePanel(){if(st.cur){st.cur.talking=false;st.cur=null}$('dlg').hidden=$('info').hidden=$('map').hidden=$('book').hidden=true;st.panel=null;st.keys={};updHint();if(!isTouch&&st.started)lock()}
+function closePanel(){if(st.cur){st.cur.talking=false;st.cur=null}$('dlg').hidden=$('info').hidden=$('map').hidden=$('book').hidden=$('quiz').hidden=$('res').hidden=true;st.panel=null;saveGame();st.keys={};updHint();if(!isTouch&&st.started)lock()}
 
 /* Auftragsbuch */
 const TASKS=[
@@ -1202,14 +1217,61 @@ TASKS.forEach(t=>{t.done=false;t.showTip=false});
 function checkTask(kind,id,idx){for(const t of TASKS){if(t.done)continue;if(t.by.some(b=>b[0]===kind&&b[1]===id&&(b[2]===undefined||b[2]===idx))){t.done=true;hud();const n=TASKS.filter(x=>x.done).length;
   if(n===TASKS.length)toast('Alle Aufträge erledigt!','Öffne dein Auftragsbuch'+(isTouch?'':' (B)')+' und sieh dir an, was du herausgefunden hast.');else toast('Auftrag erledigt ('+n+'/'+TASKS.length+')',t.q);
   if(kind==='npc')$('dText').insertAdjacentHTML('beforeend','<br><small style="color:#b3262f;font-weight:700">✔ Auftrag erledigt – steht jetzt in deinem Auftragsbuch.</small>')}}}
+/* ---------- Abschlussquiz, Ergebnisbogen, Speicherstand ---------- */
+const QUIZ=[
+ ['Warum liegt der Markt mitten in der Stadt?',['Dort kreuzen sich die Wege; Handel, Rat und Kirche liegen beisammen.','Weil es dort am wenigsten stinkt.','Weil der Fluss dort am breitesten ist.']],
+ ['Wo tagt der Rat der Reichsstadt?',['Im Rathaus am Markt.','Auf der Burg über der Stadt.','In der Kirche.']],
+ ['Zunft oder Gilde – was stimmt?',['Zunft: Handwerker eines Gewerbes. Gilde: Kaufleute.','Zunft: Kaufleute. Gilde: Handwerker.','Beides heißt dasselbe: alle Bürger der Stadt.']],
+ ['Warum arbeiten Gerber und Färber am Fluss, dort wo er die Stadt verlässt?',['Sie brauchen viel Wasser; Gestank und Schmutzwasser sollen aus der Stadt hinausfließen.','Der Fluss schützt ihre Werkstätten vor Dieben.','Dort wohnen die reichsten Bürger.']],
+ ['Warum steht die Schmiede an der Brücke?',['Dort kommen Fuhrleute mit Pferden und Wagen vorbei; Feuer und Lärm bleiben am Rand der Altstadt.','Der Schmied wäscht seine Kleider im Fluss.','Der Rat wollte ihn möglichst nah beim Rathaus haben.']],
+ ['Warum wohnen die Winzer am Nordrand der Stadt?',['Die Reben am Hang sind nah, und unter den Häusern liegen kühle Keller.','Dort ist es im Winter am wärmsten.','Wein durfte auf dem Markt nicht verkauft werden.']],
+ ['Wozu dient die Stadtmauer?',['Sie schützt die Stadt; drinnen gilt Stadtrecht, an den Toren wird kontrolliert und Zoll erhoben.','Sie hält nur den Wind ab.','Sie trennt in der Stadt die Armen von den Reichen.']],
+ ['Warum liegt das Kornhaus gleich beim Markt?',['Bauern liefern, Bäcker kaufen, und der Rat legt Vorräte für Notzeiten an.','Weil Korn feucht gelagert werden muss.','Weil die Burg das Korn von dort aus bewacht.']],
+ ['Warum steht über der Stadt eine Burg?',['Sie kontrolliert das Weisstal, den Weg zwischen Rheinebene und Lothringen.','Dort arbeiteten die Gerber.','Sie war das Spital der Stadt.']],
+];
+const QORD=QUIZ.map((q,i)=>{const o=[0,1,2];for(let k=2;k>0;k--){const j=(i*7+k*3)%(k+1);[o[k],o[j]]=[o[j],o[k]]}return o});
+st.t0=0;st.play=0;st.quiz=null;st.name='';st.klasse='';
+function hash6(str){let h=2166136261;for(const ch of str){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36).toUpperCase().padStart(7,'0').slice(-6)}
+function playSecs(){return Math.round(st.play+(st.t0?(performance.now()-st.t0)/1000:0))}
+function saveGame(){if(!st.started)return;try{localStorage.setItem('kb_save',JSON.stringify({v:1,q:[...st.qSeen],p:[...st.pSeen],s:[...st.sSeen],r:[...st.rSeen],t:TASKS.map((t,i)=>t.done?i:-1).filter(i=>i>=0),play:playSecs(),x:(st.inside?st.outside:P).x,z:(st.inside?st.outside:P).z,yaw:(st.inside?st.outside:P).yaw,name:st.name,klasse:st.klasse,quiz:st.quiz}))}catch(e){}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem('kb_save')||'null');return d&&d.v===1?d:null}catch(e){return null}}
+function applySave(d){d.q.forEach(i=>st.qSeen.add(i));d.p.forEach(i=>st.pSeen.add(i));d.s.forEach(i=>st.sSeen.add(i));d.r.forEach(i=>st.rSeen.add(i));d.t.forEach(i=>{if(TASKS[i])TASKS[i].done=true});st.play=d.play||0;st.name=d.name||'';st.klasse=d.klasse||'';st.quiz=d.quiz||null;if(isFinite(d.x)&&isFinite(d.z)){P.x=d.x;P.z=d.z;P.yaw=d.yaw||0}}
+setInterval(saveGame,15000);addEventListener('pagehide',saveGame);
+function renderEnd(){const n=TASKS.filter(t=>t.done).length,el=$('bEnd');
+ el.innerHTML=st.quiz?`<h3>Abschluss</h3><p>Abschlussquiz: <b>${st.quiz.score} von ${QUIZ.length}</b> richtig.</p><div class="row"><button id="bRes">Ergebnisbogen ansehen</button><button id="bQuiz" class="ghost">Quiz wiederholen</button></div>`
+ :n>=6?`<h3>Abschluss</h3><p>Du hast ${n} von ${TASKS.length} Aufträgen erledigt. Jetzt kannst du das Abschlussquiz machen und danach deinen Ergebnisbogen drucken oder deiner Lehrkraft zeigen.</p><div class="row"><button id="bQuiz">Abschlussquiz starten</button></div>`
+ :`<h3>Abschluss</h3><p>Ab 6 erledigten Aufträgen kannst du hier das Abschlussquiz machen (bisher ${n}).</p>`;
+ const q=$('bQuiz');if(q)q.onclick=openQuiz;const r=$('bRes');if(r)r.onclick=openResult}
+function openQuiz(){st.panel='quiz';$('book').hidden=true;$('quiz').hidden=false;
+ $('qzBody').innerHTML=`<div class="who"><label>Name <input id="qzName" value="${st.name.replace(/"/g,'&quot;')}" maxlength="40" autocomplete="off"></label><label>Klasse <input id="qzKl" value="${st.klasse.replace(/"/g,'&quot;')}" maxlength="10" autocomplete="off"></label></div>`+
+  QUIZ.map(([q,o],i)=>`<fieldset><legend>${i+1}. ${q}</legend>${QORD[i].map(k=>`<label><input type="radio" name="qz${i}" value="${k}"> ${o[k]}</label>`).join('')}<div class="fb" id="qzF${i}"></div></fieldset>`).join('');
+ $('qzGo').hidden=false;$('qzRes').hidden=true;$('qzMsg').textContent='';$('quiz').scrollTop=0}
+function gradeQuiz(){const name=$('qzName').value.trim(),kl=$('qzKl').value.trim();if(!name){$('qzMsg').textContent='Bitte trage deinen Namen ein.';$('qzName').focus();return}
+ const ans=QUIZ.map((_,i)=>{const r=document.querySelector(`input[name=qz${i}]:checked`);return r?+r.value:-1});if(ans.some(a=>a<0)){$('qzMsg').textContent='Bitte beantworte alle Fragen.';return}
+ let sc=0;ans.forEach((a,i)=>{const ok=a===0;if(ok)sc++;const f=$('qzF'+i);f.className='fb '+(ok?'ok':'no');f.textContent=ok?'Richtig.':'Richtig wäre: '+QUIZ[i][1][0]});
+ st.name=name;st.klasse=kl;st.quiz={score:sc,ans,at:new Date().toLocaleDateString('de-DE')};saveGame();
+ $('qzMsg').textContent=`${sc} von ${QUIZ.length} richtig.`;$('qzGo').hidden=true;$('qzRes').hidden=false}
+function openResult(){st.panel='res';$('book').hidden=true;$('quiz').hidden=true;
+ const done=TASKS.filter(t=>t.done),sec=playSecs(),date=st.quiz?st.quiz.at:new Date().toLocaleDateString('de-DE');
+ const code=hash6([st.name,st.klasse,date,st.quiz?st.quiz.score:'-',done.length,st.qSeen.size,st.pSeen.size].join('|'));
+ $('resBody').innerHTML=`<h2>Ergebnisbogen · Kaysersberg um 1500</h2><table class="meta"><tr><td>Name</td><td>${esc(st.name)||'–'}</td><td>Klasse</td><td>${esc(st.klasse)||'–'}</td></tr><tr><td>Datum</td><td>${date}</td><td>Spielzeit</td><td>${Math.floor(sec/60)} min</td></tr></table>
+ <table class="stat"><tr><td>Aufträge</td><td>${done.length} / ${TASKS.length}</td><td>Viertel entdeckt</td><td>${st.qSeen.size} / ${QUARTERS.length}</td></tr><tr><td>Gespräche</td><td>${st.pSeen.size} / ${NPCS.length}</td><td>Tafeln gelesen</td><td>${st.sSeen.size} / ${Object.keys(INFOS).length}</td></tr><tr><td>Räume</td><td>${st.rSeen.size} / 4</td><td>Abschlussquiz</td><td>${st.quiz?st.quiz.score+' / '+QUIZ.length:'nicht gemacht'}</td></tr></table>
+ <h3>Das habe ich herausgefunden</h3><ol>${done.map(t=>`<li><b>${t.q}</b><br>${t.m}</li>`).join('')||'<li>Noch keine Aufträge erledigt.</li>'}</ol>
+ ${st.quiz?`<h3>Abschlussquiz</h3><ol class="qz">${QUIZ.map(([q,o],i)=>`<li class="${st.quiz.ans[i]===0?'ok':'no'}">${q} <span>${st.quiz.ans[i]===0?'✔ richtig':'✘ falsch'}</span></li>`).join('')}</ol>`:''}
+ <p class="code">Prüfcode: <b>${code}</b></p>`;
+ $('res').hidden=false}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
 function renderBook(){
  const all=TASKS.every(t=>t.done);$('bSum').hidden=!all;
- if(all)$('bSum').innerHTML='<h3>Das hast du herausgefunden</h3><table><tr><td>In der Mitte</td><td>Markt, Rathaus, Kirche, Kaufleute, Kornhaus und Pranger: Handel, Verwaltung, Vorräte und Glaube brauchen viele Menschen und kurze Wege.</td></tr><tr><td>Am Stadtrand</td><td>Schmiede, Gerber und Färber: Feuer, Lärm und Gestank sollen die Stadt nicht stören.</td></tr><tr><td>Am Fluss</td><td>Gerber und Färber brauchen viel Wasser – flussabwärts, damit ihr Schmutzwasser die Stadt verlässt. Auch die Badstube braucht Wasser und Feuerholz.</td></tr><tr><td>Am Tor und Hang</td><td>Schmiede bei den Fuhrleuten, Winzer nah an ihren Reben: kurze Wege zu Kunden und Rohstoffen.</td></tr><tr><td>Ruhig an der Mauer</td><td>Das Spital: Kranke brauchen Ruhe und Platz für Garten und Vorräte.</td></tr><tr><td>Oben und außen</td><td>Burg und Mauer schützen die Stadt und kontrollieren das Tal.</td></tr></table><p style="margin:10px 0 0"><b>Merke:</b> Jedes Gewerbe liegt dort, wo es das findet, was es braucht – und wo es andere am wenigsten stört. So entsteht die funktionsräumliche Gliederung der Stadt.</p>';
+ if(all)$('bSum').innerHTML='<h3>Das hast du herausgefunden</h3><table><tr><td>In der Mitte</td><td>Markt, Rathaus, Kirche, Kaufleute, Kornhaus und Pranger: Handel, Verwaltung, Vorräte und Glaube brauchen viele Menschen und kurze Wege.</td></tr><tr><td>Am Stadtrand</td><td>Schmiede, Gerber und Färber: Feuer, Lärm und Gestank sollen die Stadt nicht stören.</td></tr><tr><td>Am Fluss</td><td>Gerber und Färber brauchen viel Wasser – flussabwärts, damit ihr Schmutzwasser die Stadt verlässt. Auch die Badstube braucht Wasser und Feuerholz.</td></tr><tr><td>An Brücke und Hang</td><td>Schmiede an der Brücke bei den Fuhrleuten, Winzer nah an ihren Reben: kurze Wege zu Kunden und Rohstoffen.</td></tr><tr><td>Ruhig an der Mauer</td><td>Das Spital: Kranke brauchen Ruhe und Platz für Garten und Vorräte.</td></tr><tr><td>Oben und außen</td><td>Burg und Mauer schützen die Stadt und kontrollieren das Tal.</td></tr></table><p style="margin:10px 0 0"><b>Merke:</b> Jedes Gewerbe liegt dort, wo es das findet, was es braucht – und wo es andere am wenigsten stört. So entsteht die funktionsräumliche Gliederung der Stadt.</p>';
  $('bList').innerHTML=TASKS.map((t,i)=>`<li class="${t.done?'ok':''}"><span class="box"></span><div><b>${t.q}</b>${t.done?`<div class="merk">${t.m}</div>`:`<div class="tip">${t.showTip?t.tip:`<button data-i="${i}">Tipp zeigen</button>`}</div>`}</div></li>`).join('');
  $('bList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{TASKS[b.dataset.i].showTip=true;renderBook()});
+ renderEnd();
 }
 function openBook(){if(document.pointerLockElement)document.exitPointerLock();st.panel='book';renderBook();$('book').hidden=false;updHint();setTimeout(()=>$('bClose').focus({preventScroll:true}),0)}
 $('bClose').onclick=()=>closePanel();
+$('qzGo').onclick=gradeQuiz;$('qzRes').onclick=openResult;$('qzBack').onclick=()=>{$('quiz').hidden=true;openBook()};$('resPrint').onclick=()=>print();$('resBack').onclick=()=>{$('res').hidden=true;openBook()};
 
 /* Karte */
 const BOUNDS={x1:-325,x2:225,z1:-200,z2:270};
@@ -1351,12 +1413,12 @@ st.quality=q0;document.querySelectorAll('#qsel button').forEach(b=>b.setAttribut
 camera.position.set(P.x,P.y,P.z);
 (async()=>{
  try{await Promise.race([document.fonts.load('700 40px Alegreya'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
- await loadKK();await loadNPCs();spawnWalkers();await loadHouses();await loadLandmarks();applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();
+ await loadKK();await loadNPCs();spawnWalkers();await loadHouses();await loadLandmarks();applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();{const sv=loadSave();if(sv&&sv.t){const b=$('goOn');b.hidden=false;b.disabled=false;b.textContent=`Fortsetzen (${sv.t.length}/${TASKS.length} Aufträge)`;b.onclick=()=>{b.dataset.use='1';$('go').onclick()};$('go').textContent='Neu beginnen'}}
 })();
 requestAnimationFrame(frame);
-if(location.hash==='#dev')window.__k={P,st,applyQuality,DETAIL,HDEF,WALLS,TOWERS,GATES,PROCL,CH,RH,CHP,BRG,TOWN,RV,CASTLE,HOUSES,INTER,openMap,drawMap,QUARTERS,groundH,riverDist,scene,quarterAt,inPoly,corners,obbHit,AU,auInit,auUpdate,LIFE};
+if(location.hash==='#dev')window.__k={P,st,applyQuality,DETAIL,HDEF,WALLS,TOWERS,GATES,PROCL,CH,RH,CHP,BRG,TOWN,RV,CASTLE,HOUSES,INTER,openMap,drawMap,QUARTERS,groundH,riverDist,scene,quarterAt,inPoly,corners,obbHit,AU,auInit,auUpdate,LIFE,STREETS,SP,PLAZA,TASKS,TOWERS};
 $('snd').onclick=e=>{e.stopPropagation();auToggle()};
-$('go').onclick=()=>{if(AU.on)auInit();$('snd').hidden=false;$('snd').textContent=AU.on?'Ton: an':'Ton: aus';$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Dein Auftragsbuch'+(isTouch?' (Aufträge)':' (B)')+' sagt dir, was du herausfinden sollst. Die Tafel rechts erklärt den Anfang.'),600)};
+$('go').onclick=()=>{const sv=$('goOn').dataset.use==='1'?loadSave():null;if(sv)applySave(sv);st.t0=performance.now();if(AU.on)auInit();$('snd').hidden=false;$('snd').textContent=AU.on?'Ton: an':'Ton: aus';$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Dein Auftragsbuch'+(isTouch?' (Aufträge)':' (B)')+' sagt dir, was du herausfinden sollst. Die Tafel rechts erklärt den Anfang.'),600)};
 }
 </script>
 </body>
