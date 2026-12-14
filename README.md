@@ -3,15 +3,19 @@
 Begehbare 3D-Simulation der Reichsstadt Kaysersberg (Elsass) an einem Winterabend um 1500.
 Für Gesellschaftslehre Klasse 7: funktionsräumliche Gliederung der mittelalterlichen Stadt.
 
-**Spielen:** `index.html` im Browser öffnen (eine einzige Datei, läuft auch offline) oder über GitHub Pages.
+**Spielen:** über GitHub Pages: https://smimueller.github.io/Kaysersberg_Didaktour/
+(Die Seite braucht einen Webserver; per Doppelklick als Datei startet sie nicht.)
 
-Steuerung: WASD + Maus (Laptop) oder Joystick + Wischen (iPad). E/Klick: sprechen, M: Stadtplan.
+Steuerung: WASD + Maus (Laptop) oder Joystick + Wischen (iPad). E/Klick: sprechen, M: Stadtplan, B: Auftragsbuch.
 
 ## Aufbau
-- `index.html` – fertige Einzeldatei (gebündelt)
-- `src/` – Entwicklungsfassung (Three.js 0.170, Modelle als JSON)
+- `index.html` – die Simulation (Three.js 0.170 in `lib/`)
+- `assets/npc/*.glb` – 22 Figuren, in Blender erzeugt
+- `assets/kaykit.*` – Requisiten und Bäume
+- `tools/` – Python-Skripte, mit denen die Figuren in Blender (bpy) erzeugt werden
 
 ## Lizenzen
 - Three.js: MIT
-- Requisiten und Bäume: KayKit Medieval Hexagon Pack von Kay Lousberg, CC0 (`src/assets/kaykit-LICENSE.txt`)
-- Gebäude, Figuren und Texte: eigene Erstellung. Personen und Namen sind erfunden.
+- Figuren: auf Grundlage des MakeHuman-Grundmodells und seiner Formvorlagen (MPFB, Assets CC0); Kleidung, Haare und Ausarbeitung eigene Erstellung
+- Requisiten und Bäume: KayKit Medieval Hexagon Pack von Kay Lousberg, CC0 (`assets/kaykit-LICENSE.txt`)
+- Gebäude und Texte: eigene Erstellung. Personen und Namen sind erfunden.
