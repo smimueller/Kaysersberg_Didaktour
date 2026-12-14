@@ -160,6 +160,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const GL=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -993,7 +995,7 @@ const DM={plaster:lam({map:rtex(plasterTex2,.5),vertexColors:true}),timber:lam({
 DM.plaster.color.setRGB(1.4,1.4,1.4);DM.gplaster.color.multiplyScalar(1.25);DM.roof.color.multiplyScalar(1.15);
 async function loadHouses(){
  let meta;try{meta=await (await fetch('assets/houses/houses.json')).json()}catch(e){console.warn('Häuser',e);return}
- const loader=new GLTFLoader();
+ const loader=GL();
  const pick=H=>{if(H.fl===0)return 'h_2-6_2-4_0';if(H.w>12)return H.w>15?'h_16_10_2':'h_14_9_2';const w=Math.min(9,Math.max(6,Math.round(H.w)));return `h_${w}_9-5_${H.fl>=2?2:1}`};
  const groups={};HDEF.forEach(H=>{(groups[pick(H)]??=[]).push(H)});const total=Object.keys(groups).length;let n=0;
  await Promise.all(Object.entries(groups).map(async([nm,list])=>{
@@ -1017,7 +1019,7 @@ async function loadLandmarks(){
   plank:lam({color:0x8a5e3e,map:rtex(grainTex,1.4),vertexColors:true}),tile:lam({color:0x2f7048,map:rtex(plasterTex2,1),vertexColors:true}),earth:lam({color:0x4e443c,map:rtex(snowTex,.4),vertexColors:true}),pewter:lam({color:0xa0a4aa}),
   plaster:lam({color:0xece4d2,map:rtex(plasterTex2,.5),vertexColors:true}),leather:lam({color:0x5a3a24,vertexColors:true}),fire:B(new THREE.Color(2.2,.9,.3)),cloth:lam({color:0x7a1f22,vertexColors:true})};
  for(const k in LMAT){const m=LMAT[k];if(m.isMeshLambertMaterial)m.side=THREE.DoubleSide}
- const loader=new GLTFLoader();const names=['church','rathaus','bridge','walls','castle','chapel','room_stube','room_rat','room_schmiede','room_keller'];let n=0;
+ const loader=GL();const names=['church','rathaus','bridge','walls','castle','chapel','room_stube','room_rat','room_schmiede','room_keller'];let n=0;
  await Promise.all(names.map(async nm=>{try{const g=await loader.loadAsync(`assets/landmarks/${nm}.glb`);g.scene.updateMatrixWorld(true);LM[nm]=[];
   g.scene.traverse(o=>{if(o.isMesh){o.material=LMAT[o.material.name]||LMAT.stone;o.visible=false;LM[nm].push(o)}});scene.add(g.scene)}catch(e){console.warn('Bauwerk',nm,e)}
   setLoad(`Lade Bauwerke … ${++n}/${names.length}`)}));
@@ -1026,7 +1028,7 @@ function setDetail(on){DETAIL.forEach(m=>m.visible=on);PROC.forEach(m=>m.visible
  for(const k in LM){LM[k].forEach(m=>m.visible=on);(PROCL[k]||[]).forEach(m=>m.visible=!on)}HDEF.forEach(H=>H.ch.copy(on&&H.chD?H.chD:H.chP))}
 /* ---------- Realistische Figuren (Blender, MakeHuman-Grundmodell CC0) ---------- */
 async function loadNPCs(){
- const loader=new GLTFLoader(),mc={};let n=0;
+ const loader=GL(),mc={};let n=0;
  await Promise.all(NPCS.map(async N=>{
   try{const g=await loader.loadAsync('assets/npc/'+N.id+'.glb');const root=g.scene;
    root.traverse(o=>{if(o.isMesh){const c=o.material.color.getHexString(),vc=!!o.geometry.attributes.color;o.material=mc[c+vc]??=lam({color:o.material.color,vertexColors:vc})}});
@@ -1035,8 +1037,8 @@ async function loadNPCs(){
   catch(e){console.warn('Figur',N.id,e)}
   setLoad(`Lade Figuren … ${++n}/${NPCS.length}`)}));
  const src=NPCS.find(N=>N.id==='burgwache');if(src&&src.obj.children[0]){const st_=src.obj.children[0].clone(true);const sm=lam({color:0xb8b0a4,map:rtex(wallStone,1.5)});st_.traverse(o=>{if(o.isMesh)o.material=sm});
-  st_.position.set(40,3.4,1);st_.rotation.y=Math.PI*.75;st_.scale.setScalar(.75);scene.add(st_);
-  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.55,.4,.3,10),MAT.stone);cap.position.set(40,3.35,1);scene.add(cap)}
+  st_.position.set(SP.brunnen.x,3.4,SP.brunnen.z);st_.rotation.y=Math.PI*.75;st_.scale.setScalar(.75);scene.add(st_);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.55,.4,.3,10),MAT.stone);cap.position.set(SP.brunnen.x,3.35,SP.brunnen.z);scene.add(cap)}
 }
 /* ---------- Schnee & Rauch ---------- */
 const SNOW=2600,sp=new Float32Array(SNOW*3),sv=new Float32Array(SNOW);
