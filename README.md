@@ -12,7 +12,7 @@ Steuerung: WASD + Maus (Laptop) oder Joystick + Wischen (iPad). E/Klick: spreche
 - `index.html` – die Simulation (Three.js 0.170 in `lib/`)
 - `assets/npc/*.glb` – 22 Figuren, in Blender erzeugt
 - `assets/houses/*.glb` – 11 Fachwerkhaus-Varianten (Qualität „Hoch“), in Blender erzeugt
-- `assets/landmarks/*.glb` – Kirche, Rathaus, Brücke, Stadtmauer mit Türmen und Toren, Burg, Kapelle (Qualität „Hoch“)
+- `assets/landmarks/*.glb` – Kirche, Rathaus, Brücke, Stadtmauer mit Türmen und Toren, Burg, Kapelle und die vier Innenräume (Qualität „Hoch“)
 - `assets/kaykit.*` – Requisiten und Bäume
 - `tools/` – Python-Skripte, mit denen Figuren (`export_one.py`, `mhchar.py`) Häuser (`houses.py`) und Bauwerke (`landmarks.py`, Mauerverlauf aus `walls.json`) in Blender (bpy) erzeugt werden
 

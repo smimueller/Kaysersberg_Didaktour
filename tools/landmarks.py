@@ -7,7 +7,8 @@ from mathutils import Vector, Matrix
 
 MATS = [('sand', (.72, .5, .44)), ('stone', (.62, .6, .56)), ('slate', (.2, .22, .27)), ('roof', (.5, .22, .16)), ('snow', (.93, .95, .98)),
         ('glassR', (1, .3, .2)), ('glassB', (.3, .4, 1)), ('glassY', (1, .8, .3)), ('dark', (.05, .05, .06)), ('wood', (.33, .22, .15)),
-        ('ochre', (.86, .66, .36)), ('iron', (.12, .12, .13)), ('ice', (.82, .88, .95)), ('glassW', (1, .7, .35))]
+        ('ochre', (.86, .66, .36)), ('iron', (.12, .12, .13)), ('ice', (.82, .88, .95)), ('glassW', (1, .7, .35)),
+        ('plank', (.48, .32, .2)), ('tile', (.18, .4, .26)), ('earth', (.3, .26, .22)), ('pewter', (.6, .62, .64)), ('plaster', (.9, .86, .78)), ('leather', (.35, .22, .14)), ('fire', (1, .5, .2)), ('cloth', (.45, .12, .12))]
 MI = {n: i for i, (n, _) in enumerate(MATS)}
 
 def riverZ(x): return 41 + 3 * math.sin(x * 0.018 + 0.6)
@@ -385,6 +386,7 @@ def chapel(b):
 
 def bake_export(o, path, samples=6):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples
+    sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = .9
     me = o.data; ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); me.color_attributes.active_color = ca
     sc.render.bake.target = 'VERTEX_COLORS'
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -393,6 +395,228 @@ def bake_export(o, path, samples=6):
     A[:, :3] = .6 + .4 * A[:, :3]; ca.data.foreach_set('color', A.ravel())
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_vertex_color='ACTIVE', export_normals=True, export_texcoords=True, export_materials='EXPORT', export_yup=True)
 
+# ---------------- Innenräume ----------------
+def room_shell(b, X, Z, w, d, h, wall='plank', floor='plank', ceil='plank', vault=False, panels=True):
+    if floor == 'plank':
+        for i in range(int(w / .3)):
+            x = X - w / 2 + .15 + i * .3
+            b.box((x, -.03, Z), (.29, .06, d), 'plank')
+    else:
+        for i in range(int(w / .8)):
+            for j in range(int(d / .8)):
+                b.box((X - w / 2 + .4 + i * .8 + (j % 2) * .2, -.04, Z - d / 2 + .4 + j * .8), (.76, .08, .76), floor)
+    if not vault:
+        b.box((X, h + .05, Z), (w, .1, d), ceil)
+        for i in range(int(w / 1.2) + 1):
+            b.box((X - w / 2 + .3 + i * 1.2, h - .14, Z), (.22, .26, d), 'wood')
+    for sd, (cx, cz, L, along_x) in enumerate([(X, Z - d / 2, w, True), (X, Z + d / 2, w, True), (X - w / 2, Z, d, False), (X + w / 2, Z, d, False)]):
+        if along_x: b.box((cx, h / 2, cz + (-.06 if sd == 0 else .06)), (L, h, .12), wall)
+        else: b.box((cx + (-.06 if sd == 2 else .06), h / 2, cz), (.12, h, L), wall)
+        if panels and wall in ('plank', 'plaster', 'ochre'):
+            n = int(L / .9)
+            for k in range(n):
+                t = -L / 2 + .45 + k * L / n
+                o = (.0 if along_x else 0)
+                if along_x:
+                    zz = cz + (.02 if sd == 0 else -.02)
+                    b.box((cx + t, .65, zz), (L / n - .12, 1.1, .04), 'wood'); b.box((cx + t, .65, zz + (.02 if sd == 0 else -.02)), (L / n - .3, .85, .03), 'plank')
+                else:
+                    xx = cx + (.02 if sd == 2 else -.02)
+                    b.box((xx, .65, cz + t), (.04, 1.1, L / n - .12), 'wood'); b.box((xx + (.02 if sd == 2 else -.02), .65, cz + t), (.03, .85, L / n - .3), 'plank')
+            if along_x: b.box((cx, 1.25, cz + (.05 if sd == 0 else -.05)), (L, .08, .1), 'wood')
+            else: b.box((cx + (.05 if sd == 2 else -.05), 1.25, cz), (.1, .08, L), 'wood')
+    # Tür
+    b.box((X, 1.15, Z + d / 2 - .03), (1.3, 2.3, .06), 'wood')
+    for sx in (-1, 1): b.box((X + sx * .75, 1.2, Z + d / 2 - .06), (.2, 2.5, .12), 'wood')
+    b.box((X, 2.5, Z + d / 2 - .06), (1.7, .2, .12), 'wood')
+
+def table(b, x, z, L, W, y=.8, mat='plank'):
+    b.box((x, y, z), (L, .1, W), mat)
+    for sx in (-1, 1):
+        b.box((x + sx * (L / 2 - .4), y / 2, z), (.12, y, W * .7), 'wood'); b.box((x + sx * (L / 2 - .4), .06, z), (.15, .12, W * .9), 'wood')
+    b.box((x, .3, z), (L - .8, .1, .1), 'wood')
+
+def bench(b, x, z, L, along_x=True):
+    b.box((x, .45, z), (L, .07, .36) if along_x else (.36, .07, L), 'plank')
+    for k in (-1, 1):
+        if along_x: b.box((x + k * (L / 2 - .3), .22, z), (.08, .44, .3), 'wood')
+        else: b.box((x, .22, z + k * (L / 2 - .3)), (.3, .44, .08), 'wood')
+
+def candle(b, x, y, z):
+    b.prism((x, y, z), .05, .05, 6, 'pewter'); b.prism((x, y + .05, z), .025, .2, 6, 'plaster'); b.box((x, y + .29, z), (.02, .05, .02), 'fire')
+
+def chest(b, x, z, w=1.3, d=.65, h=.7, locks=1):
+    b.box((x, h / 2, z), (w, h, d), 'wood'); b.box((x, h + .04, z), (w + .04, .08, d + .04), 'wood')
+    for sx in (-.4, .4): b.box((x + sx * w, h / 2, z), (.06, h + .1, d + .03), 'iron')
+    for k in range(locks): b.box((x - (locks - 1) * .15 + k * .3, h * .7, z + d / 2 + .02), (.12, .16, .03), 'iron')
+
+def butzen(b, x, y, z, w, h, normal):
+    nx, nz = normal
+    b.box((x, y, z), (.06 if nx else w, h, w if nx else .06), 'glassB')
+    for i in range(int(w / .16)):
+        for j in range(int(h / .16)):
+            ox = -w / 2 + .08 + i * .16; oy = -h / 2 + .08 + j * .16
+            b.box((x + (nx * .04 if nx else ox), y + oy, z + (nz * .04 if nz else ox)), (.02 if nx else .03, .03, .03 if nx else .02), 'iron')
+    for sx in (-1, 1):
+        b.box((x + (0 if nx else sx * (w / 2 + .1)), y, z + (sx * (w / 2 + .1) if nx else 0)), (.3 if nx else .18, h + .3, .18 if nx else .3), 'wood')
+
+def chandelier(b, x, y, z, r=.6):
+    b.box((x, y + .6, z), (.03, 1.2, .03), 'iron')
+    for k in range(10):
+        a1 = 2 * math.pi * k / 10; a2 = 2 * math.pi * (k + 1) / 10
+        b.beam((x + math.cos(a1) * r, y, z + math.sin(a1) * r), (x + math.cos(a2) * r, y, z + math.sin(a2) * r), .05, .05, 'iron')
+    for k in range(5):
+        a = 2 * math.pi * k / 5; candle(b, x + math.cos(a) * r, y + .02, z + math.sin(a) * r)
+
+def cask(b, x, y, z, r=1.05, L=1.8, axis='x'):
+    seg = 18
+    for i in range(seg):
+        a1 = 2 * math.pi * i / seg; a2 = 2 * math.pi * (i + 1) / seg
+        for k in range(6):
+            t1 = -L / 2 + k * L / 6; t2 = t1 + L / 6
+            bulge = lambda t: r * (1 + .08 * math.cos(t / L * math.pi))
+            P = lambda a, t: (x + t, y + math.sin(a) * bulge(t), z + math.cos(a) * bulge(t)) if axis == 'x' else (x + math.cos(a) * bulge(t), y + math.sin(a) * bulge(t), z + t)
+            b.poly([P(a1, t1), P(a2, t1), P(a2, t2), P(a1, t2)], 'plank' if i % 2 else 'wood')
+    for t in (-L / 2 + .15, -L / 6, L / 6, L / 2 - .15):
+        for i in range(seg):
+            a1 = 2 * math.pi * i / seg; a2 = 2 * math.pi * (i + 1) / seg; rr = r * (1 + .08 * math.cos(t / L * math.pi)) + .02
+            P = lambda a: (x + t, y + math.sin(a) * rr, z + math.cos(a) * rr) if axis == 'x' else (x + math.cos(a) * rr, y + math.sin(a) * rr, z + t)
+            b.beam(P(a1), P(a2), .06, .07, 'iron')
+    for sd in (-1, 1):
+        V = [(x + sd * L / 2, y + math.sin(2 * math.pi * i / seg) * r * .99, z + math.cos(2 * math.pi * i / seg) * r * .99) if axis == 'x' else (x + math.cos(2 * math.pi * i / seg) * r * .99, y + math.sin(2 * math.pi * i / seg) * r * .99, z + sd * L / 2) for i in range(seg)]
+        b.poly(V if sd > 0 else V[::-1], 'wood'); b.poly(V[::-1] if sd > 0 else V, 'wood')
+        b.box((x + sd * (L / 2 + .02), y - r * .45, z) if axis == 'x' else (x, y - r * .45, z + sd * (L / 2 + .02)), (.08, .12, .12), 'wood')
+
+def room_stube(b):
+    X, Z, w, d, h = 2000, 0, 12, 8, 3.4
+    room_shell(b, X, Z, w, d, h)
+    for i in range(int(w / 1.2)):
+        for j in range(int(d / 1.2)):
+            b.box((X - w / 2 + .6 + i * 1.2, h - .02, Z - d / 2 + .6 + j * 1.2), (1.0, .04, 1.0), 'wood')
+    # Kachelofen
+    ox, oz = X + 4.6, Z - 3.2
+    b.box((ox, .25, oz), (1.9, .5, 1.5), 'stone')
+    for i in range(5):
+        for j in range(4):
+            b.box((ox - .72 + i * .36, .7 + j * .36, oz + .66), (.33, .33, .06), 'tile')
+            b.box((ox - .86, .7 + j * .36, oz - .52 + i * .3), (.06, .33, .27), 'tile')
+    b.box((ox, 1.1, oz), (1.6, 1.3, 1.3), 'tile'); b.box((ox, 1.8, oz), (1.8, .12, 1.5), 'tile')
+    b.box((ox, 2.3, oz - .1), (1.1, .9, 1.0), 'tile'); b.box((ox, 2.8, oz - .1), (1.25, .12, 1.15), 'tile')
+    for i in range(3):
+        for j in range(2): b.box((ox - .36 + i * .36, 2.1 + j * .36, oz + .42), (.32, .32, .05), 'tile')
+    bench(b, ox - 1.3, oz + .2, 1.6, along_x=False)
+    # Tisch, Bänke, Geschirr
+    table(b, X - .8, Z - .6, 6, 1.2)
+    bench(b, X - .8, Z - 1.6, 6); bench(b, X - .8, Z + .4, 6)
+    for k in range(6):
+        tx = X - 3.2 + k; tz = Z - .6 + (.3 if k % 2 else -.3)
+        b.prism((tx, .85, tz), .085, .2, 10, 'pewter', r2=.075); b.box((tx + .1, .95, tz), (.04, .12, .03), 'pewter')
+        b.prism((tx + .25, .85, tz - .1 * (1 if k % 2 else -1)), .14, .02, 12, 'pewter')
+    candle(b, X - 2.2, .85, Z - .6); candle(b, X + .6, .85, Z - .6)
+    chandelier(b, X - .8, 2.4, Z - .6)
+    # Wandbank hinten
+    bench(b, X - 1.5, Z - d / 2 + .3, 7)
+    chest(b, X - 4.9, Z - 3.3)
+    # Wandbord mit Zinnkrügen
+    b.box((X + 1.8, 1.8, Z - d / 2 + .18), (2.4, .05, .3), 'plank')
+    for k in range(5): b.prism((X + .9 + k * .45, 1.83, Z - d / 2 + .18), .07, .22, 10, 'pewter', r2=.055)
+    for zz in (-2, 1.2): butzen(b, X - w / 2 + .02, 1.8, Z + zz, .9, 1.3, (1, 0))
+
+def room_rat(b):
+    X, Z, w, d, h = 2060, 0, 14, 9, 3.8
+    room_shell(b, X, Z, w, d, h, wall='plaster')
+    for i in range(int(w / 1.4)):
+        for j in range(int(d / 1.4)):
+            b.box((X - w / 2 + .7 + i * 1.4, h - .02, Z - d / 2 + .7 + j * 1.4), (1.2, .04, 1.2), 'wood')
+    b.box((X, .82, Z - .6), (7, .1, 1.6), 'wood'); b.box((X, .78, Z - .6), (7.1, .04, 1.7), 'cloth')
+    for sx in range(-3, 4, 2):
+        for sz in (-1, 1): b.prism((X + sx, 0, Z - .6 + sz * .55), .07, .78, 8, 'wood')
+    for k in range(4):
+        for sz in (-1, 1):
+            cx = X - 2.6 + k * 1.75; cz = Z - .6 + sz * 1.25
+            b.box((cx, .45, cz), (.5, .08, .5), 'plank')
+            for lx in (-.2, .2):
+                for lz in (-.2, .2): b.box((cx + lx, .22, cz + lz), (.05, .44, .05), 'wood')
+            b.box((cx, .95, cz + sz * .24), (.5, .9, .05), 'wood'); b.box((cx, .95, cz + sz * .27), (.36, .6, .03), 'cloth')
+    b.box((X, .3, Z - 2.6), (.8, .6, .7), 'wood'); b.box((X, .62, Z - 2.6), (.8, .06, .7), 'cloth'); b.box((X, 1.3, Z - 2.95), (.95, 2.0, .12), 'wood'); b.box((X, 2.35, Z - 2.95), (1.05, .15, .16), 'wood')
+    chest(b, X + 5.6, Z - 3.7, 1.4, .7, .8, locks=3)
+    b.prism((X + .9, .87, Z - .4), .09, .03, 14, 'cloth'); b.prism((X + 1.15, .87, Z - .5), .05, .22, 8, 'pewter', r2=.07)
+    for px, pz in ((-.6, -.8), (-1.8, -.3), (2.2, -.9)): b.box((X + px, .88, Z + pz), (.4, .01, .3), 'plaster')
+    b.prism((X - 1.2, .87, Z - .9), .05, .08, 8, 'iron')
+    candle(b, X - 1.2, .87, Z - .6); candle(b, X + 1.6, .87, Z - .6)
+    chandelier(b, X, 2.8, Z - .6, .8)
+    b.box((X - 6.6, 1.2, Z + 1.5), (.6, 2.4, 1.6), 'wood'); b.box((X - 6.28, 1.2, Z + 1.5), (.04, 2.2, .02), 'iron')
+    for xx in (-4.5, 4.5): butzen(b, X + xx, 2.0, Z + d / 2 - .02, 1.0, 1.6, (0, 1))
+
+def room_schmiede(b):
+    X, Z, w, d, h = 2120, 0, 9, 8, 3.6
+    room_shell(b, X, Z, w, d, h, wall='stone', floor='earth', panels=False)
+    ex, ez = X - 2.8, Z - 3.1
+    for i in range(6):
+        for j in range(3): b.box((ex - 1.0 + i * .4 + (j % 2) * .2, .17 + j * .33, ez + .82), (.38, .31, .06), 'stone')
+    b.box((ex, .5, ez), (2.2, 1, 1.6), 'stone'); b.box((ex, 1.02, ez + .1), (1.4, .06, .9), 'fire')
+    for k in range(6): b.box((ex - .5 + k * .2, 1.07, ez + .1 + (k % 2) * .2 - .1), (.15, .08, .15), 'earth')
+    b.prism((ex, 1.9, ez), 1.6, 1.4, 4, 'stone', r2=.45, a0=math.pi / 4); b.box((ex, 3.2, ez), (.7, 1.3, .7), 'stone')
+    bx = ex + 1.5
+    b.box((bx, 1.0, ez), (.55, .06, 1.2), 'wood'); b.box((bx, 1.35, ez), (.55, .06, 1.2), 'wood')
+    b.poly([(bx - .27, 1.03, ez - .6), (bx - .27, 1.32, ez - .6), (bx - .27, 1.32, ez + .6), (bx - .27, 1.03, ez + .6)], 'leather')
+    b.poly([(bx + .27, 1.03, ez + .6), (bx + .27, 1.32, ez + .6), (bx + .27, 1.32, ez - .6), (bx + .27, 1.03, ez - .6)], 'leather')
+    b.box((bx, 1.6, ez - .7), (.06, .6, .06), 'wood')
+    ax, az = X - .4, Z - 1
+    b.prism((ax, 0, az), .32, .5, 10, 'wood'); b.box((ax, .62, az), (.36, .25, .24), 'iron'); b.box((ax, .82, az), (.3, .15, .18), 'iron')
+    b.box((ax, .97, az), (.72, .16, .26), 'iron')
+    tip = b.bm.verts
+    b.beam((ax + .36, .97, az), (ax + .72, 1.0, az), .1, .12, 'iron'); b.beam((ax + .72, 1.0, az), (ax + .9, 1.04, az), .05, .06, 'iron')
+    b.box((ax - .1, 1.1, az + .05), (.3, .06, .08), 'wood'); b.box((ax + .07, 1.12, az + .05), (.1, .1, .1), 'iron')
+    tx, tz = X - 3.6, Z - .6
+    b.box((tx, .35, tz), (1.4, .7, .7), 'plank'); b.box((tx, .62, tz), (1.25, .04, .55), 'glassB')
+    for k in range(5):
+        y = 1.3 + (k % 2) * .2
+        b.box((X + 4.42, y, Z - 2.4 + k * .6), (.05, .7, .04), 'iron'); b.box((X + 4.4, y + .35, Z - 2.4 + k * .6), (.06, .16, .2), 'iron')
+    for k in range(4):
+        for i in range(7):
+            a1 = math.pi * 1.3 * i / 7 - .15; a2 = math.pi * 1.3 * (i + 1) / 7 - .15
+            cz = Z - 2.2 + k * .5
+            b.beam((X + 4.44, 2.5 + math.cos(a1) * .12, cz + math.sin(a1) * .12), (X + 4.44, 2.5 + math.cos(a2) * .12, cz + math.sin(a2) * .12), .03, .03, 'iron')
+    table(b, X + 3.2, Z + 2.6, 2.2, .8, .9)
+    b.box((X + 2.5, 1.05, Z + 2.6), (.2, .25, .2), 'iron')
+    b.prism((X + 2.5, 0, Z + 1.0), .35, .9, 10, 'plank')
+    for k in range(6): b.box((X + 2.4 + (k % 3) * .1, 1.2, Z + .95 + (k // 3) * .1), (.03, .7, .03), 'iron')
+    for i in range(16):
+        a = 2 * math.pi * i / 16
+        b.box((X + 1.0, .8 + math.sin(a) * .45, Z + 2.5 + math.cos(a) * .45), (.18, .2, .2), 'stone')
+    b.box((X + 1.0, .8, Z + 2.5), (.3, .08, .08), 'wood')
+
+def room_keller(b):
+    X, Z, w, d, h = 2180, 0, 8, 14, 2.2
+    for i in range(int(w / .8)):
+        for j in range(int(d / .8)): b.box((X - w / 2 + .4 + i * .8, -.04, Z - d / 2 + .4 + j * .8), (.76, .08, .76), 'stone')
+    for sx in (-1, 1): b.box((X + sx * (w / 2 + .06), h / 2, Z), (.12, h, d), 'stone')
+    for sz in (-1, 1): b.box((X, (h + 4) / 2, Z + sz * (d / 2 + .06)), (w, h + 4, .12), 'stone')
+    seg = 18
+    for i in range(seg):
+        a1 = math.pi * i / seg; a2 = math.pi * (i + 1) / seg; r = w / 2
+        p = lambda a, z: (X - math.cos(a) * r, h + math.sin(a) * r, z)
+        b.poly([p(a2, Z - d / 2), p(a1, Z - d / 2), p(a1, Z + d / 2), p(a2, Z + d / 2)], 'stone')
+        b.poly([p(a1, Z - d / 2), p(a2, Z - d / 2), p(a2, Z + d / 2), p(a1, Z + d / 2)], 'stone')
+    for k in range(-3, 4):
+        zz = Z + k * 2
+        for i in range(seg):
+            a1 = math.pi * i / seg; a2 = math.pi * (i + 1) / seg; r = w / 2 - .12
+            b.beam((X - math.cos(a1) * r, h + math.sin(a1) * r, zz), (X - math.cos(a2) * r, h + math.sin(a2) * r, zz), .3, .35, 'stone', up=(0, 0, 1))
+        for sx in (-1, 1): b.box((X + sx * (w / 2 - .1), h / 2, zz), (.25, h, .35), 'stone')
+    for sx in (-1, 1):
+        for zz in (-4.6, -2.2, .2, 2.6):
+            cask(b, X + sx * 2.8, 1.15, Z + zz, axis='z' if False else 'x')
+            b.box((X + sx * 2.8, .12, Z + zz), (1.6, .25, 1.8), 'wood')
+            for zo in (-.6, .6): b.box((X + sx * 2.8, .35, Z + zz + zo), (1.5, .3, .2), 'wood')
+    table(b, X, Z + 2.4, .9, .9, .75)
+    b.prism((X + .2, .8, Z + 2.3), .05, .12, 8, 'pewter', r2=.04); b.prism((X - .15, .8, Z + 2.5), .05, .12, 8, 'pewter', r2=.04)
+    candle(b, X, .8, Z + 2.6)
+    for k in range(5): b.box((X, .1 + k * .22, Z + 6.6 - k * .32), (2, .2, .5), 'stone')
+    b.box((X - 1.15, 1.2, Z + 5.9), (.12, .06, 1.6), 'wood')
+    b.box((X, 1.15, Z + d / 2 - .03), (1.3, 2.3, .06), 'wood')
+
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     data = json.load(open(os.path.join(os.path.dirname(__file__), 'walls.json')))
@@ -400,7 +624,7 @@ if __name__ == '__main__':
     for nm in which:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         b = B()
-        {'church': church, 'rathaus': rathaus, 'bridge': bridge, 'castle': castle, 'chapel': chapel}.get(nm, lambda bb: walls(bb, data))(b)
+        {'church': church, 'rathaus': rathaus, 'bridge': bridge, 'castle': castle, 'chapel': chapel, 'room_stube': room_stube, 'room_rat': room_rat, 'room_schmiede': room_schmiede, 'room_keller': room_keller}.get(nm, lambda bb: walls(bb, data))(b)
         o = b.finish(nm)
         bake_export(o, f'{out}/{nm}.glb')
         print(nm, sum(len(p.vertices) - 2 for p in o.data.polygons), os.path.getsize(f'{out}/{nm}.glb') // 1024, 'KB', flush=True)
