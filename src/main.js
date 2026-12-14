@@ -144,6 +144,7 @@ function resolve(p,r){
 function corners(o){const c=Math.cos(o.a),s=Math.sin(o.a);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{const lx=i*o.hx,lz=j*o.hz;return[o.x+lx*c+lz*s,o.z-lx*s+lz*c]})}
 function obbHit(a,b){const A=corners(a),B=corners(b);for(const o of[a,b]){const c=Math.cos(o.a),s=Math.sin(o.a);for(const ax of[[c,-s],[s,c]]){let a1=1e9,a2=-1e9,b1=1e9,b2=-1e9;for(const p of A){const v=p[0]*ax[0]+p[1]*ax[1];a1=Math.min(a1,v);a2=Math.max(a2,v)}for(const p of B){const v=p[0]*ax[0]+p[1]*ax[1];b1=Math.min(b1,v);b2=Math.max(b2,v)}if(a2<=b1||b2<=a1)return false}}return true}
 
+let HEMI,MOONL;
 /* ---------- Himmel, Licht ---------- */
 {
  const sky=new THREE.Mesh(new THREE.SphereGeometry(1000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{},
@@ -160,8 +161,8 @@ function obbHit(a,b){const A=corners(a),B=corners(b);for(const o of[a,b]){const 
  for(let i=0;i<N;i++){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}
  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(ring,3));rg.setIndex(idx);
  scene.add(new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0x27304d,side:THREE.DoubleSide,fog:false})));
- scene.add(new THREE.HemisphereLight(0x9aaee0,0x3b3650,1.25));
- const moonL=new THREE.DirectionalLight(0xb8c8f0,.55);moonL.position.set(-380,330,-560);scene.add(moonL);
+ HEMI=new THREE.HemisphereLight(0x9aaee0,0x3b3650,1.25);scene.add(HEMI);
+ MOONL=new THREE.DirectionalLight(0xb8c8f0,.55);MOONL.position.set(-380,330,-560);scene.add(MOONL);
 }
 
 /* ---------- Gelände & Fluss ---------- */
@@ -602,6 +603,26 @@ const NPCS=[
   t:[['Gehst du zur Schule?','Nein. Ich helfe meinem Vater in der Backstube und meiner Mutter im Haus. Mein Bruder lernt ein wenig lesen und rechnen, weil er später die Bäckerei übernehmen soll.'],
      ['Was spielt ihr im Winter?','Wir schlittern auf dem Eis am Brunnen und machen Schneeballschlachten. Aber nur, wenn die Arbeit getan ist!'],
      ['Was willst du später werden?','Lehrlinge in den Zünften sind fast immer Jungen. Aber die Frauen der Meister arbeiten überall mit – und eine Witwe darf die Werkstatt manchmal sogar weiterführen.']]},
+ {id:'gildenmeister',name:'Ruprecht',role:'Stubenmeister der Kaufleute',x:2003.6,z:.9,a:-Math.PI/2,L:{robe:'#24463a',tunic:'#7a1f2a',hat:'cap',hc:'#1f2a24',cloak:'#2a4a3a',fur:'#e0d6c4',beard:true,hair:'#7a6a5a'},
+  hi:'Setz dich! Hier in der Stube ist es warm.',
+  t:[['Was geschieht hier in der Stube?','Wir halten Versammlungen ab, wählen unsere Vorsteher, schlichten Streit und feiern Feste. Auch Gäste aus anderen Städten werden hier bewirtet. Die Stube ist der Mittelpunkt unserer Gemeinschaft.'],
+     ['Gibt es Regeln in der Stube?','Oh ja! Wer flucht, streitet oder zu viel trinkt, zahlt eine Strafe in die gemeinsame Kasse. Das steht alles in unserer Ordnung, und die wird in der Lade verwahrt.'],
+     ['Wofür braucht ihr eine gemeinsame Kasse?','Damit helfen wir Mitgliedern in Not: wenn einer krank wird, wenn ein Wagen überfallen wird oder wenn eine Witwe mit ihren Kindern allein bleibt. Wer zur Gemeinschaft gehört, wird nicht vergessen.']]},
+ {id:'schreiber',name:'Thomas',role:'Stadtschreiber',x:2055.2,z:1.4,a:Math.PI/2,L:{robe:'#2a2a3a',tunic:'#3a3a5a',hat:'cap',hc:'#14141c'},
+  hi:'Leise, bitte – ich schreibe gerade das Protokoll der letzten Ratssitzung.',
+  t:[['Was macht ein Stadtschreiber?','Ich schreibe auf, was der Rat beschließt, und setze Briefe und Urkunden auf. Ich kann Latein und Deutsch lesen und schreiben – das können in der Stadt nur wenige.'],
+     ['Wie trifft der Rat Entscheidungen?','Die Ratsherren beraten an diesem Tisch und stimmen ab. Den Vorsitz hat der Bürgermeister. Was beschlossen ist, wird auf dem Markt verkündet, damit es alle hören.'],
+     ['Welche Regeln gelten in der Stadt?','Das Stadtrecht regelt fast alles: wer Bürger werden darf, wie hoch die Steuern sind, wann die Tore schließen, was auf dem Markt erlaubt ist und welche Strafen es gibt. Jeder neue Bürger schwört, es zu halten.']]},
+ {id:'geselle',name:'Kaspar',role:'Schmiedegeselle',x:2121.6,z:-1.4,a:0,L:{robe:'#3a3430',tunic:'#7a6a58',apron:'#4a3020',hat:'hair',hair:'#a06a3a'},
+  hi:'Der Meister ist draußen – ich halte das Feuer am Leben.',
+  t:[['Bist du kein Meister?','Noch nicht. Als Lehrling habe ich mit zwölf Jahren angefangen. Jetzt bin ich Geselle: Ich bekomme Lohn und wohne beim Meister im Haus.'],
+     ['Wie wirst du Meister?','Viele Gesellen wandern ein paar Jahre von Stadt zu Stadt und lernen bei anderen Meistern. Dann muss ich ein Meisterstück schmieden, die Zunft muss mich aufnehmen – und ich brauche Geld für eine eigene Werkstatt.'],
+     ['Wie lange arbeitet ihr?','Von Sonnenaufgang bis Sonnenuntergang. Nachts schmieden wir nicht, das Feuer wäre zu gefährlich. Sonntags und an Feiertagen ruht die Arbeit.']]},
+ {id:'keller',name:'Michel',role:'Winzer',x:2180,z:-4.6,a:0,L:{robe:'#4a3a4a',tunic:'#6a4a5a',apron:'#7a6a50',hat:'hood',hc:'#4a3a2a',beard:true},
+  hi:'Vorsicht auf der Treppe! Hier unten ist es dunkel.',
+  t:[['Warum lagert der Wein im Keller?','Hier unten ist es das ganze Jahr über kühl und gleich warm. In der Hitze des Sommers würde der Wein verderben. Darum hat fast jedes Winzerhaus einen tiefen Keller.'],
+     ['Wohin verkauft ihr den Wein?','Händler fahren ihn in Fässern auf Wagen und Schiffen hinaus – den Rhein hinauf und hinunter. Der Wein aus dem Elsass ist weit bekannt.'],
+     ['Gehört der ganze Wein euch?','Nein. Einen Teil müssen wir abgeben: den Zehnten an die Kirche und Abgaben an die Herren, denen Land gehört. Und die Stadt verlangt eine Steuer, wenn Wein verkauft wird.']]},
 ];
 const LABELS=[];
 for(const n of NPCS){const g=person(n.L);if(n.kid)g.scale.setScalar(.72);g.position.set(n.x,floorH(n.x,n.z),n.z);g.rotation.y=n.a;scene.add(g);n.obj=g;n.base=n.a;CIRC.push({x:n.x,z:n.z,r:.45});INTER.push({kind:'npc',id:n.id,x:n.x,z:n.z,obj:g,name:n.name,npc:n});
@@ -636,6 +657,111 @@ infoBoard('badstube',-50.2,17.6,-Math.PI/2,'Badstube');
 infoBoard('kornhaus',-4,15.2,Math.PI,'Kornhaus');
 INTER.push({kind:'sign',id:'pranger',x:23,z:15.5,name:'Pranger'});
 
+/* ---------- Innenräume ---------- */
+const woodTex=ctex(256,256,(x,w,h)=>{for(let i=0;i<w;i+=32){const v=70+rnd()*30|0;x.fillStyle=`rgb(${v+40},${v+12},${v-12})`;x.fillRect(i,0,32,h);x.fillStyle='rgba(30,15,5,.55)';x.fillRect(i,0,2,h)}noise(x,w,h,2500,.12,'#2a1508')});
+const boardTex=ctex(256,256,(x,w,h)=>{for(let j=0;j<h;j+=24){const v=80+rnd()*30|0;x.fillStyle=`rgb(${v+50},${v+20},${v-10})`;x.fillRect(0,j,w,24);x.fillStyle='rgba(30,15,5,.5)';x.fillRect(0,j,w,2);x.fillRect(rnd()*w,j,2,24)}noise(x,w,h,2500,.12,'#2a1508')});
+const panelTex=ctex(256,256,(x,w,h)=>{x.fillStyle='#e8dfcc';x.fillRect(0,0,w,h);noise(x,w,h,1500,.12,'#6a5a40');x.fillStyle='#6a4428';x.fillRect(0,h*.6,w,h*.4);x.fillStyle='#4a2c18';for(let i=0;i<w;i+=64){x.fillRect(i,h*.6,4,h*.4)}x.fillRect(0,h*.6,w,6)});
+const tileTex=ctex(128,128,(x,w,h)=>{x.fillStyle='#1f3a2a';x.fillRect(0,0,w,h);for(let j=0;j<h;j+=32)for(let i=0;i<w;i+=32){const g=x.createRadialGradient(i+12,j+12,2,i+16,j+16,20);g.addColorStop(0,'#5f9a6a');g.addColorStop(1,'#2a5a3a');x.fillStyle=g;x.fillRect(i+2,j+2,28,28)}});
+const winTex=ctex(64,96,(x,w,h)=>{x.fillStyle='#2a2a30';x.fillRect(0,0,w,h);x.fillStyle='#1c2848';x.fillRect(4,4,w-8,h-8);x.strokeStyle='#4a4a50';x.lineWidth=2;for(let i=-96;i<96;i+=14){x.beginPath();x.moveTo(i,0);x.lineTo(i+96,96);x.moveTo(i+96,0);x.lineTo(i,96);x.stroke()}},false);
+const eagleTex=ctex(256,320,(x,w,h)=>{x.fillStyle='#d8a838';x.fillRect(0,0,w,h);x.fillStyle='#1a1a1a';x.beginPath();x.ellipse(128,170,26,62,0,0,7);x.fill();
+ for(const s of[-1,1]){x.beginPath();x.moveTo(128,140);for(let k=0;k<6;k++){x.lineTo(128+s*(40+k*15),110+k*14);x.lineTo(128+s*(34+k*15),126+k*14)}x.lineTo(128,190);x.fill();x.beginPath();x.arc(128+s*22,82,15,0,7);x.fill();x.beginPath();x.moveTo(128+s*28,78);x.lineTo(128+s*46,86);x.lineTo(128+s*30,90);x.fill()}
+ x.beginPath();x.moveTo(110,226);x.lineTo(128,270);x.lineTo(146,226);x.fill();x.strokeStyle='#7a1f1f';x.lineWidth=5;x.strokeRect(10,10,w-20,h-20)},false);
+const ROOMS={},ITEMS={};
+const roomL=new THREE.PointLight(0xffc98a,0,30,1.4);scene.add(roomL);
+const fireL=new THREE.PointLight(0xff7a2a,0,18,1.6);scene.add(fireL);
+function rt(t,u,v){const c=t.clone();c.needsUpdate=true;c.repeat.set(u,v);return c}
+function buildRoom(R){
+ const g=new THREE.Group();g.position.set(R.x,0,R.z);scene.add(g);R.g=g;ROOMS[R.id]=R;
+ const {w,d,h}=R;const wm=lam({map:rt(R.wall,w/3,h/3),side:THREE.DoubleSide}),wm2=lam({map:rt(R.wall,d/3,h/3),side:THREE.DoubleSide});
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lam({map:rt(R.floor,w/3,d/3)}));fl.rotation.x=-Math.PI/2;g.add(fl);
+ const wall=(W,m,x,z,ry)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(W,h),m);p.position.set(x,h/2,z);p.rotation.y=ry;g.add(p)};
+ wall(w,wm,0,-d/2,0);wall(w,wm,0,d/2,Math.PI);wall(d,wm2,-w/2,0,Math.PI/2);wall(d,wm2,w/2,0,-Math.PI/2);
+ if(R.vault){const v=new THREE.Mesh(new THREE.CylinderGeometry(w/2,w/2,d,20,1,true,-Math.PI/2,Math.PI),lam({map:rt(R.wall,4,d/3),side:THREE.DoubleSide}));v.rotation.x=Math.PI/2;v.position.y=h;g.add(v);
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.CircleGeometry(w/2,20,0,Math.PI),wm);e.position.set(0,h,s*d/2);if(s>0)e.rotation.y=Math.PI;g.add(e)}}
+ else{const c=new THREE.Mesh(new THREE.PlaneGeometry(w,d),lam({map:rt(R.ceil||boardTex,w/3,d/3),side:THREE.DoubleSide}));c.rotation.x=Math.PI/2;c.position.y=h;g.add(c);
+  for(let i=-w/2+1;i<w/2;i+=2){const b=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,d),MAT.wood);b.position.set(i,h-.12,0);g.add(b)}}
+ addBox(R.x,R.z-d/2-.3,0,w/2+1,.3);addBox(R.x,R.z+d/2+.3,0,w/2+1,.3);addBox(R.x-w/2-.3,R.z,0,.3,d/2+1);addBox(R.x+w/2+.3,R.z,0,.3,d/2+1);
+ const dr=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.3),MAT.door);dr.position.set(0,1.15,d/2-.02);dr.rotation.y=Math.PI;g.add(dr);
+ INTER.push({kind:'exit',id:R.id,x:R.x,z:R.z+d/2-.4,name:'Hinausgehen'});
+ return g;
+}
+const put=(g,geo,mat,x,y,z,ry=0,col)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry;g.add(m);if(col)addBox(g.position.x+x,g.position.z+z,ry,col[0],col[1]);return m};
+const roomGlow=(g,x,y,z,s=1)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.position.set(x,y,z);sp.scale.set(s,s,1);g.add(sp)};
+const candle=(g,x,y,z)=>{put(g,new THREE.CylinderGeometry(.04,.04,.22,6),cm('#efe6d0'),x,y+.11,z);roomGlow(g,x,y+.3,z,.7)};
+function item(R,id,lx,lz,name,t,b){ITEMS[id]={t,b};INTER.push({kind:'item',id,x:R.x+lx,z:R.z+lz,name})}
+function doorTo(R,x,z,name){INTER.push({kind:'door',id:R.id,x,z,name});R.door={x,z}}
+{
+ // Stube der Kaufleute
+ const R={id:'stube',name:'Stube der Kaufleute',x:2000,z:0,w:12,d:8,h:3.4,wall:woodTex,floor:boardTex,light:[0,3,0,26],fire:[4.4,1.2,-2.6,8],desc:'Hier versammeln sich die Kaufleute der Gilde – im Warmen.'};
+ const g=buildRoom(R);
+ put(g,new THREE.BoxGeometry(1.6,2.2,1.3),lam({map:tileTex}),4.6,1.1,-3.2,0,[.8,.65]);put(g,new THREE.BoxGeometry(1.8,.2,1.5),MAT.wood,4.6,2.3,-3.2);roomGlow(g,4.6,.5,-2.5,1.2);
+ put(g,new THREE.BoxGeometry(6,.12,1.2),MAT.wood,-.8,.8,-.6,0,[3,.6]);for(const[i,j]of[[-3.6,-1.1],[2,-1.1],[-3.6,-.1],[2,-.1]])put(g,new THREE.BoxGeometry(.12,.8,.12),MAT.wood,i,.4,j);
+ for(const j of[-1.6,.4])put(g,new THREE.BoxGeometry(6,.45,.38),MAT.wood,-.8,.23,j,0,[3,.19]);
+ for(let k=0;k<6;k++)put(g,new THREE.CylinderGeometry(.07,.08,.2,8),cm('#8a8a90'),-3.2+k*1,.96,-.6+(k%2?.3:-.3));
+ candle(g,-2.2,.86,-.6);candle(g,.6,.86,-.6);
+ put(g,new THREE.BoxGeometry(1.3,.7,.65),cm('#3a2414'),-4.9,.35,-3.3,0,[.65,.33]);put(g,new THREE.BoxGeometry(1.34,.06,.69),MAT.iron,-4.9,.55,-3.3);put(g,new THREE.BoxGeometry(.08,.72,.69),MAT.iron,-4.5,.36,-3.3);put(g,new THREE.BoxGeometry(.08,.72,.69),MAT.iron,-5.3,.36,-3.3);
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(.75,28),lam({map:iconTex('waage'),emissive:0x2a1a0a}));disc.position.set(0,2.2,-3.97);g.add(disc);
+ for(const z of[-2,1.2]){const wdw=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.3),lam({map:winTex}));wdw.position.set(-5.97,1.8,z);wdw.rotation.y=Math.PI/2;g.add(wdw)}
+ item(R,'ofen',4.6,-2.2,'Kachelofen','Der Kachelofen',['Der Ofen wird von außen beheizt – aus der Küche oder vom Flur. So bleibt die Stube rauchfrei und trotzdem warm. Die Kacheln speichern die Wärme lange.','Von solchen beheizten Räumen hat die „Stube“ ihren Namen. Eine warme Stube war im Winter etwas Besonderes – hier traf man sich gern.']);
+ item(R,'lade',-4.9,-2.6,'Lade','Die Lade',['In dieser verschlossenen Truhe, der Lade, bewahrt die Gemeinschaft ihre wichtigsten Dinge auf: die Ordnung mit allen Regeln, Urkunden, das Siegel und die gemeinsame Kasse.','Bei Versammlungen wird die Lade feierlich geöffnet. Solange sie offen ist, gelten strenge Regeln – wer flucht oder streitet, zahlt Strafe. Man sagte: Die Versammlung tagt „vor offener Lade“.']);
+ doorTo(R,40.25,22.3,'Stube der Kaufleute');
+}
+{
+ // Ratssaal
+ const R={id:'rat',name:'Ratssaal',x:2060,z:0,w:14,d:9,h:3.8,wall:panelTex,floor:boardTex,light:[0,3.4,0,30],fire:[0,1.2,-.6,3],desc:'Hier tagt der Rat der Reichsstadt.'};
+ const g=buildRoom(R);
+ put(g,new THREE.BoxGeometry(7,.12,1.6),cm('#4a2c18'),0,.82,-.6,0,[3.5,.8]);put(g,new THREE.BoxGeometry(6.6,.76,1.2),cm('#3a2210'),0,.38,-.6);
+ for(let k=0;k<4;k++)for(const s of[-1,1]){const c=put(g,new THREE.BoxGeometry(.5,.5,.5),MAT.wood,-2.6+k*1.75,.25,-.6+s*1.25);put(g,new THREE.BoxGeometry(.5,.8,.08),MAT.wood,-2.6+k*1.75,.9,-.6+s*1.5)}
+ put(g,new THREE.BoxGeometry(.8,.6,.7),cm('#5a1f1f'),0,.3,-2.6);put(g,new THREE.BoxGeometry(.9,1.9,.12),cm('#3a1a10'),0,1.25,-3.0);
+ const ban=new THREE.Mesh(new THREE.PlaneGeometry(1.6,2),lam({map:eagleTex,emissive:0x2a1e08}));ban.position.set(0,2.4,-4.47);g.add(ban);
+ put(g,new THREE.BoxGeometry(1.4,.8,.7),cm('#3a2414'),5.6,.4,-3.7,0,[.7,.35]);for(const dx of[-.4,0,.4])put(g,new THREE.BoxGeometry(.12,.18,.06),MAT.iron,5.6+dx,.55,-3.33);
+ put(g,new THREE.CylinderGeometry(.09,.09,.04,14),cm('#a0201c'),.9,.9,-.4);put(g,new THREE.CylinderGeometry(.05,.07,.22,8),cm('#8a7a3a'),1.15,.99,-.5);
+ put(g,new THREE.BoxGeometry(.4,.02,.3),cm('#e8e0c8'),-.6,.89,-.8);put(g,new THREE.BoxGeometry(.4,.02,.3),cm('#e8e0c8'),-1.8,.89,-.3);
+ candle(g,-1.2,.88,-.6);candle(g,1.6,.88,-.6);
+ for(const x of[-4.5,4.5]){const wdw=new THREE.Mesh(new THREE.PlaneGeometry(1,1.6),lam({map:winTex}));wdw.position.set(x,2,4.47);wdw.rotation.y=Math.PI;g.add(wdw)}
+ item(R,'siegel',1,-.1,'Stadtsiegel','Das Stadtsiegel',['Mit dem Siegel aus Wachs beglaubigt der Rat Urkunden und Briefe. Ein Brief mit dem Stadtsiegel gilt als echt und verbindlich.','Das Siegel wird sorgfältig verwahrt – wer ein Siegel fälscht, wird hart bestraft.']);
+ item(R,'truhe',5.6,-2.9,'Urkundentruhe','Die Urkundentruhe',['In der Truhe liegen die wichtigsten Urkunden der Stadt: die Rechte und Freiheiten, die Kaiser und Könige verliehen haben, das Stadtrecht und Verträge mit anderen Städten.','Mit diesen Urkunden kann die Stadt ihre Rechte beweisen. Darum ist die Truhe mit mehreren Schlössern gesichert.']);
+ item(R,'adler',0,-3.4,'Reichsadler','Der Reichsadler',['Der Adler ist das Zeichen des Kaisers. Er hängt im Ratssaal, weil Kaysersberg eine Reichsstadt ist: Über der Stadt steht kein Fürst, sondern der Kaiser selbst.']);
+ doorTo(R,33,-13.6,'Rathaus');
+}
+{
+ // Schmiede
+ const R={id:'schmiede',name:'Schmiede-Werkstatt',x:2120,z:0,w:9,d:8,h:3.6,wall:wallStone,floor:wallStone,ceil:boardTex,light:[0,3,1,10],fire:[-2.8,1.2,-2.8,30],desc:'Esse, Amboss und Hammer – hier wird Eisen geformt.'};
+ const g=buildRoom(R);
+ put(g,new THREE.BoxGeometry(2.2,1,1.6),MAT.stone,-2.8,.5,-3.1,0,[1.1,.8]);const hood=new THREE.ConeGeometry(1.7,1.8,4);hood.rotateY(Math.PI/4);put(g,hood,MAT.stone,-2.8,2.3,-3.1);put(g,new THREE.BoxGeometry(.7,1.2,.7),MAT.stone,-2.8,3.4,-3.1);
+ const em=new THREE.Mesh(new THREE.BoxGeometry(1.4,.06,.9),lam({color:0x401000,emissive:0xff5010,emissiveIntensity:1.2}));em.position.set(-2.8,1.03,-3);g.add(em);roomGlow(g,-2.8,1.3,-2.9,2.4);
+ put(g,new THREE.BoxGeometry(.6,.35,1.1),cm('#6a4a2a'),-1.3,.9,-3.2);
+ put(g,new THREE.BoxGeometry(.5,.55,.45),cm('#5a3a22'),-.4,.28,-1,0,[.4,.4]);put(g,new THREE.BoxGeometry(.32,.3,.28),MAT.iron,-.4,.7,-1);put(g,new THREE.BoxGeometry(.8,.18,.3),MAT.iron,-.4,.94,-1);const horn=new THREE.ConeGeometry(.12,.45,8);horn.rotateZ(Math.PI/2);put(g,horn,MAT.iron,.18,.94,-1);
+ put(g,new THREE.BoxGeometry(1.4,.7,.7),MAT.wood,-3.6,.35,-.6,0,[.7,.35]);put(g,new THREE.BoxGeometry(1.3,.02,.6),lam({color:0x203040,emissive:0x101820}),-3.6,.69,-.6);
+ for(let k=0;k<5;k++){put(g,new THREE.BoxGeometry(.06,.6,.05),MAT.iron,4.45,1.6,-2.4+k*.6);put(g,new THREE.BoxGeometry(.06,.14,.22),MAT.iron,4.45,1.95,-2.4+k*.6)}
+ for(let k=0;k<4;k++){const hs=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,6,12,Math.PI*1.4),MAT.iron);hs.position.set(4.46,2.5,-2.2+k*.5);hs.rotation.y=Math.PI/2;g.add(hs)}
+ item(R,'esse',-2.8,-2,'Esse und Blasebalg','Esse und Blasebalg',['In der Esse glüht Holzkohle. Mit dem Blasebalg bläst der Schmied Luft hinein – dann wird das Feuer so heiß, dass das Eisen rot glüht und sich formen lässt.','Der Rauchfang darüber leitet Rauch und Funken nach oben. Trotzdem bleibt eine Schmiede gefährlich für die Nachbarhäuser.']);
+ item(R,'amboss',-.4,-.3,'Amboss','Der Amboss',['Auf dem Amboss formt der Schmied das glühende Eisen mit dem Hammer. Über die Spitze, das Horn, biegt er zum Beispiel Hufeisen rund.']);
+ item(R,'trog',-3.6,.2,'Löschtrog','Der Löschtrog',['Im Wassertrog wird das heiße Eisen abgekühlt und dadurch hart. Das Wasser ist auch wichtig, falls ein Funke ein Feuer entfacht.']);
+ doorTo(R,-69,15.8,'Schmiede');
+}
+{
+ // Weinkeller
+ const R={id:'keller',name:'Weinkeller',x:2180,z:0,w:8,d:14,h:2.2,vault:true,wall:wallStone,floor:wallStone,light:[0,3,-1,9],fire:[0,1.4,2,3],desc:'Kühl, dunkel, gleichmäßig temperiert – hier reift der Wein.'};
+ const g=buildRoom(R);
+ const cask=new THREE.CylinderGeometry(1.05,1.05,1.8,18);cask.rotateZ(Math.PI/2);const cm1=cm('#7a4a26'),hoop=new THREE.CylinderGeometry(1.08,1.08,.08,18);hoop.rotateZ(Math.PI/2);
+ for(const s of[-1,1])for(const z of[-4.6,-2.2,.2,2.6]){put(g,cask,cm1,s*2.8,1.15,z,0,[1.2,.95]);for(const o of[-.6,.6])put(g,hoop,MAT.iron,s*2.8+o,1.15,z);put(g,new THREE.BoxGeometry(1.6,.25,1.8),MAT.wood,s*2.8,.12,z)}
+ put(g,new THREE.BoxGeometry(.9,.75,.9),MAT.wood,0,.38,2.4,0,[.45,.45]);put(g,new THREE.CylinderGeometry(.05,.04,.12,8),cm('#c9c0a0'),.2,.81,2.3);put(g,new THREE.CylinderGeometry(.05,.04,.12,8),cm('#c9c0a0'),-.15,.81,2.5);candle(g,0,.75,2.6);
+ for(let k=0;k<4;k++)put(g,new THREE.BoxGeometry(2,.2,.5),MAT.stone,0,.1+k*.2,6.2-k*.5);
+ item(R,'fass',-2.8,-1.3,'Lagerfass','Die Lagerfässer',['In den großen Fässern gärt und reift der Wein. Ein solches Fass fasst so viel wie viele hundert Krüge.','Im Keller ist es das ganze Jahr über kühl und gleichmäßig – im Sommer wie im Winter. So verdirbt der Wein nicht.']);
+ item(R,'kerze',0,1.7,'Kerze','Die Kerze',['Beim Gären entsteht ein Gas, das man weder sieht noch riecht. Es sammelt sich unten im Keller und kann Menschen ersticken lassen.','Darum trägt der Winzer eine Kerze mit sich: Geht die Flamme aus, ist zu viel Gas in der Luft – dann schnell hinaus!']);
+ doorTo(R,31,-34.3,'Weinkeller des Winzerhofs');
+}
+function fadeTo(fn){const f=$('fade');f.style.opacity=1;setTimeout(()=>{fn();setTimeout(()=>f.style.opacity=0,60)},300)}
+function enterRoom(id){const R=ROOMS[id];st.outside={x:P.x,z:P.z,yaw:P.yaw};st.inside=id;P.x=R.x;P.z=R.z+R.d/2-1.5;P.y=1.7;P.yaw=0;P.pitch=0;
+ snow.visible=false;HEMI.intensity=.32;MOONL.intensity=0;
+ roomL.position.set(R.x+R.light[0],R.light[1],R.z+R.light[2]);roomL.intensity=R.light[3];fireL.position.set(R.x+R.fire[0],R.fire[1],R.z+R.fire[2]);fireL.intensity=R.fire[3];fireL.userData.base=R.fire[3];
+ $('where').textContent=R.name;$('mini').hidden=true;
+ if(!st.rSeen.has(id)){st.rSeen.add(id);hud();toast('Neuer Raum: '+R.name,R.desc)}}
+function exitRoom(){const o=st.outside;st.inside=null;const R={x:o.x,z:o.z};P.x=o.x-Math.sin(o.yaw)*-.6;P.z=o.z-Math.cos(o.yaw)*-.6;P.yaw=o.yaw+Math.PI;P.pitch=0;
+ snow.visible=true;HEMI.intensity=1.25;MOONL.intensity=.55;roomL.intensity=0;fireL.intensity=0;$('mini').hidden=false;qTimer=0}
+function openItem(id){const I=ITEMS[id];st.panel='info';$('iTitle').textContent=I.t;$('iBody').innerHTML=I.b.map(p=>`<p>${p}</p>`).join('');$('info').hidden=false;updHint();checkTask('item',id);setTimeout(()=>$('iClose').focus({preventScroll:true}),0)}
+
 /* ---------- KayKit-Modelle (CC0) ---------- */
 async function loadKK(){
  const names=Object.keys(PLACE).concat(['tree_single_A','tree_single_B','trees_B_medium']);const uniq=[...new Set(names)];
@@ -669,9 +795,9 @@ const SMOKE=[];{const ch=[...FORCESMOKE,...CHIMNEYS.filter(c=>!FORCESMOKE.includ
 
 /* ---------- Spielzustand ---------- */
 const P={x:-100,z:13,yaw:-Math.PI/2,pitch:.02,y:1.7};
-const st={started:false,locked:false,panel:null,keys:{},target:null,qSeen:new Set(),pSeen:new Set(),sSeen:new Set(),joy:{x:0,y:0},cur:null};
+const st={started:false,locked:false,panel:null,keys:{},target:null,qSeen:new Set(),pSeen:new Set(),sSeen:new Set(),rSeen:new Set(),inside:null,outside:null,joy:{x:0,y:0},cur:null};
 const nQ=QUARTERS.length,nP=NPCS.length,nS=INTER.filter(i=>i.kind==='sign').length;
-function hud(){$('cA').textContent=`Aufträge ${TASKS.filter(t=>t.done).length}/${TASKS.length}`;$('cQ').textContent=`Viertel ${st.qSeen.size}/${nQ}`;$('cP').textContent=`Gespräche ${st.pSeen.size}/${nP}`;$('cS').textContent=`Tafeln ${st.sSeen.size}/${nS}`}
+function hud(){$('cR').textContent=`Räume ${st.rSeen.size}/4`;$('cA').textContent=`Aufträge ${TASKS.filter(t=>t.done).length}/${TASKS.length}`;$('cQ').textContent=`Viertel ${st.qSeen.size}/${nQ}`;$('cP').textContent=`Gespräche ${st.pSeen.size}/${nP}`;$('cS').textContent=`Tafeln ${st.sSeen.size}/${nS}`}
 let toastT=0;function toast(t,s){$('tT').textContent=t;$('tS').textContent=s||'';$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),4800)}
 
 /* Steuerung */
@@ -708,8 +834,10 @@ if(isTouch){
 $('mini').addEventListener('click',()=>{if(!st.panel)openMap()});
 
 /* Dialoge */
-function interact(){const t=st.target;if(!t)return;if(document.pointerLockElement)document.exitPointerLock();
- if(t.kind==='npc')openTalk(t.npc);else openInfo(t.id)}
+function interact(){const t=st.target;if(!t)return;
+ if(t.kind==='door'){fadeTo(()=>enterRoom(t.id));return}if(t.kind==='exit'){fadeTo(exitRoom);return}
+ if(document.pointerLockElement)document.exitPointerLock();
+ if(t.kind==='npc')openTalk(t.npc);else if(t.kind==='item')openItem(t.id);else openInfo(t.id)}
 function openTalk(n){st.panel='dlg';st.cur=n;n.talking=true;$('dName').textContent=n.name;$('dRole').textContent=n.role;$('dText').textContent=n.hi;n.asked??=new Set();renderOpts(n);$('dlg').hidden=false;updHint();
  if(!st.pSeen.has(n.id)){st.pSeen.add(n.id);hud()}}
 function renderOpts(n){const o=$('dOpts');o.innerHTML='';n.t.forEach(([q,a],i)=>{const b=document.createElement('button');b.textContent=q;if(n.asked.has(i))b.className='done';b.onclick=()=>{n.asked.add(i);$('dText').textContent=a;renderOpts(n);checkTask('npc',n.id,i)};o.appendChild(b)});
@@ -730,6 +858,8 @@ const TASKS=[
  {q:'Wozu braucht die Stadt eine Mauer?',tip:'Sprich mit dem Torwächter am Obertor oder lies die Tafel dort.',by:[['npc','wache',0],['sign','mauer']],m:'Die Mauer schützt die Stadt und zeigt: Hier drinnen gilt Stadtrecht.'},
  {q:'Wer kümmert sich um Alte, Kranke und Arme?',tip:'Folge der Oberen Gasse nach Westen, bis zum großen Haus an der Mauer.',by:[['npc','spital',0],['npc','spital',1],['sign','spital']],m:'Das Spital an der ruhigen Mauer versorgt Alte, Kranke, Arme und Reisende. Es lebt von Stiftungen der Bürger.'},
  {q:'Warum liegt das Kornhaus gleich beim Markt?',tip:'Das große Lagerhaus steht an der Hauptstraße, westlich vom Markt.',by:[['npc','korn',2],['sign','kornhaus']],m:'Bauern liefern, Bäcker kaufen, der Rat wacht – alles am Markt. Vorräte schützen vor Hunger.'},
+ {q:'Was bewahrt eine Gemeinschaft in ihrer Lade auf?',tip:'Geh in die Stube der Kaufleute am Markt (Tür links neben dem Kaufmann) und sieh dich um.',by:[['item','lade'],['npc','gildenmeister',1]],m:'In der Lade liegen Ordnung, Urkunden, Siegel und Kasse. Versammlungen tagen „vor offener Lade“.'},
+ {q:'Warum hat ein Winzerhaus einen tiefen Keller?',tip:'Steig im Winzerhof in der Winzergasse in den Keller hinab.',by:[['npc','keller',0],['item','fass']],m:'Im Keller ist es das ganze Jahr kühl und gleichmäßig – so verdirbt der Wein nicht.'},
  {q:'Warum steht über der Stadt eine Burg?',tip:'Nimm den Burgweg durch das Burgtor im Norden den Hang hinauf.',by:[['npc','burgwache',0],['sign','burg']],m:'Die Burg kontrolliert das Weisstal, den Weg zwischen Rheinebene und Lothringen. Unter ihr wuchs die Stadt.'},
 ];
 TASKS.forEach(t=>{t.done=false;t.showTip=false});
@@ -770,7 +900,7 @@ function drawMap(c,W,H,cx,cz,sc,full){
   for(const i of INTER){c.beginPath();c.arc(X(i.x),Z(i.z),i.kind==='npc'?5:4,0,7);const seen=i.kind==='npc'?st.pSeen.has(i.id):st.sSeen.has(i.id);if(i.kind==='npc'){c.fillStyle=seen?'#b3262f':'#fff';c.strokeStyle='#b3262f'}else{c.fillStyle=seen?'#5b3d26':'#fff';c.strokeStyle='#5b3d26'}c.lineWidth=2;c.fill();c.stroke()}
  }
  // Spieler
- c.translate(X(P.x),Z(P.z));c.rotate(-P.yaw);c.fillStyle='#b3262f';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,4);c.lineTo(-7,8);c.closePath();c.fill();c.stroke();
+ const pp=st.inside?st.outside:P;c.translate(X(pp.x),Z(pp.z));c.rotate(-pp.yaw);c.fillStyle='#b3262f';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,4);c.lineTo(-7,8);c.closePath();c.fill();c.stroke();
  c.restore();
 }
 function openMap(){if(document.pointerLockElement)document.exitPointerLock();st.panel='map';$('map').hidden=false;updHint();
@@ -790,7 +920,7 @@ function frame(){
   const sp=(k.ShiftLeft||k.ShiftRight||Math.hypot(st.joy.x,st.joy.y)>.95?7.5:4.2)*dt;
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   const nx=P.x+(fx*f+rx*s)*sp,nz=P.z+(fz*f+rz*s)*sp;
-  const ok=(x,z)=>!(groundH(x,z)<-.5&&!onBridge(x,z))&&x>-200&&x<200&&z>-200&&z<180;
+  const ok=(x,z)=>!(groundH(x,z)<-.5&&!onBridge(x,z))&&(st.inside||(x>-200&&x<200&&z>-200&&z<180));
   const p={x:P.x,z:P.z};if(ok(nx,nz)){p.x=nx;p.z=nz}else if(ok(nx,P.z))p.x=nx;else if(ok(P.x,nz))p.z=nz;
   resolve(p,.42);if(ok(p.x,p.z)){P.x=p.x;P.z=p.z}
   const ty=floorH(P.x,P.z)+1.7;P.y+=(ty-P.y)*Math.min(1,dt*10);
@@ -799,7 +929,7 @@ function frame(){
  camera.rotation.set(P.pitch,P.yaw,0);
  // Ziel suchen
  st.target=null;if(st.started&&!st.panel){let best=3.6;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const i of INTER){const dx=i.x-P.x,dz=i.z-P.z,d=Math.hypot(dx,dz);if(d<best&&(dx*fx+dz*fz)/d>.45){best=d;st.target=i}}}
- const pr=$('prompt');if(st.target){pr.hidden=false;pr.innerHTML=(isTouch?'':'<b>E</b> · ')+(st.target.kind==='npc'?`Mit ${st.target.name} sprechen`:`Tafel lesen: ${st.target.name}`)}else pr.hidden=true;
+ const pr=$('prompt');if(st.target){pr.hidden=false;const k=st.target.kind;pr.innerHTML=(isTouch?'':'<b>E</b> · ')+(k==='npc'?`Mit ${st.target.name} sprechen`:k==='door'?`Eintreten: ${st.target.name}`:k==='exit'?'Hinausgehen':k==='item'?`Ansehen: ${st.target.name}`:`Tafel lesen: ${st.target.name}`);if(isTouch)$('bTalk').textContent={npc:'Sprechen',door:'Eintreten',exit:'Hinaus',item:'Ansehen',sign:'Lesen'}[k]}else pr.hidden=true;
  if(isTouch)$('bTalk').hidden=!st.target;
  // NPCs
  for(const n of NPCS){const g=n.obj;let ta=n.base;const dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(n.talking||d<4.5)ta=Math.atan2(dx,dz);let da=((ta-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=da*Math.min(1,dt*4);g.scale.y=(n.kid?.72:1)*(1+Math.sin(T*1.6+n.x)*.008)}
@@ -808,10 +938,11 @@ function frame(){
  // Schnee
  const a=sg.attributes.position.array;for(let i=0;i<SNOW;i++){const j=i*3;a[j+1]-=sv[i]*1.4*dt;a[j]+=Math.sin(T*.7+i)*.25*dt;if(a[j+1]<P.y-7)a[j+1]+=31;else if(a[j+1]>P.y+25)a[j+1]-=31;if(a[j]<P.x-35)a[j]+=70;else if(a[j]>P.x+35)a[j]-=70;if(a[j+2]<P.z-35)a[j+2]+=70;else if(a[j+2]>P.z+35)a[j+2]-=70}sg.attributes.position.needsUpdate=true;
  for(const m of SMOKE){m.t+=dt*.12;if(m.t>1)m.t-=1;m.s.position.set(m.o.x+m.t*m.dr*4,m.o.y+m.t*6,m.o.z+Math.sin(m.t*3)*.4);const sc=.8+m.t*2.6;m.s.scale.set(sc,sc,1);m.s.material.opacity=.32*(1-m.t)*Math.min(1,m.t*6)}
+ if(st.inside&&fireL.userData.base)fireL.intensity=fireL.userData.base*(.8+.2*Math.sin(T*11)*Math.sin(T*4.3));
  for(const L of PLIGHTS)L.l.intensity=L.base*(.88+.12*Math.sin(T*7+L.ph)*Math.sin(T*3.1+L.ph*2));
  // Viertel
- qTimer-=dt;if(st.started&&qTimer<=0){qTimer=.3;const q=quarterAt(P.x,P.z);const w=$('where');w.textContent=q?q.n:'Vor der Stadt';if(q&&!st.qSeen.has(q.id)){st.qSeen.add(q.id);hud();toast('Neues Viertel entdeckt: '+q.n,q.d)}}
- if(st.started){mini.save();mini.clearRect(0,0,340,340);mini.beginPath();mini.arc(170,170,170,0,7);mini.clip();drawMap(mini,340,340,P.x,P.z,2.2,false);mini.restore()}
+ qTimer-=dt;if(st.started&&!st.inside&&qTimer<=0){qTimer=.3;const q=quarterAt(P.x,P.z);const w=$('where');w.textContent=q?q.n:'Vor der Stadt';if(q&&!st.qSeen.has(q.id)){st.qSeen.add(q.id);hud();toast('Neues Viertel entdeckt: '+q.n,q.d)}}
+ if(st.started&&!st.inside){mini.save();mini.clearRect(0,0,340,340);mini.beginPath();mini.arc(170,170,170,0,7);mini.clip();drawMap(mini,340,340,(st.inside?st.outside:P).x,(st.inside?st.outside:P).z,2.2,false);mini.restore()}
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 
