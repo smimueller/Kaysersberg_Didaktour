@@ -36,6 +36,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #go:disabled{background:#9a9ca6}
 #load{margin-left:12px;color:var(--muted);font-size:15px}
 .note{font-size:13px;color:var(--muted);margin:14px 0 0}
+#qsel{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px;font-size:15px}
+#qsel button{min-height:40px;padding:6px 14px}
+#qsel button[aria-checked=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 </style>
 <div id="start">
  <div class="panel">
@@ -51,6 +54,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
    <span><b>Links</b> Joystick: laufen</span><span><b>Rechts</b> wischen: umschauen</span>
    <span><b>Sprechen</b> bei Personen</span><span><b>Karte</b> Stadtplan</span><span><b>Aufträge</b> Auftragsbuch</span>
   </div>
+  <div id="qsel" role="radiogroup" aria-label="Grafikqualität"><span>Grafik:</span><button data-q="hoch" role="radio">Hoch (Laptop)</button><button data-q="normal" role="radio">Normal (iPad)</button></div>
   <button id="go" disabled>Losgehen</button><span id="load">Lade …</span>
   <p class="note">Rohbau: Gebäude vereinfacht, Personen und ihre Namen sind erfunden. Lage von Burg, Fluss, Brücke, Kirche und Markt orientiert sich am echten Kaysersberg.</p>
  </div>
@@ -156,6 +160,10 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 {
 const $=id=>document.getElementById(id);
 const isTouch=matchMedia('(pointer: coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
@@ -325,7 +333,7 @@ let HEMI,MOONL;
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=groundH(x,z);p.setY(i,h);const t=Math.min(1,Math.max(0,h/40));const c=new THREE.Color().setRGB(.92-.08*t,.95-.06*t,1);if(h<-1.2)c.setRGB(.55,.6,.7);col.push(c.r,c.g,c.b)}
  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
  const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*70,uv.getY(i)*70);
- scene.add(new THREE.Mesh(g,lam({map:snowTex,vertexColors:true})));
+ {const tm=new THREE.Mesh(g,lam({map:snowTex,vertexColors:true}));tm.userData.terrain=true;scene.add(tm)}
  const ribbon=(off,w,y,mat)=>{const pos=[],ix=[];let k=0;for(let x=-260;x<=260;x+=4){const z=riverZ(x)+off;pos.push(x,y,z-w/2,x,y,z+w/2);if(x>-260){ix.push(k-2,k,k-1,k-1,k,k+1)}k+=2}const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setIndex(ix);gg.computeVertexNormals();scene.add(new THREE.Mesh(gg,mat))};
  ribbon(0,13,-1.15,new THREE.MeshStandardMaterial({color:0x1b2638,roughness:.18,metalness:.1}));
  const iceM=lam({color:0xd6e2f0,transparent:true,opacity:.92});
@@ -912,7 +920,7 @@ function enterRoom(id){const R=ROOMS[id];st.outside={x:P.x,z:P.z,yaw:P.yaw};st.i
  $('where').textContent=R.name;$('mini').hidden=true;
  if(!st.rSeen.has(id)){st.rSeen.add(id);hud();toast('Neuer Raum: '+R.name,R.desc)}}
 function exitRoom(){const o=st.outside;st.inside=null;const R={x:o.x,z:o.z};P.x=o.x-Math.sin(o.yaw)*-.6;P.z=o.z-Math.cos(o.yaw)*-.6;P.yaw=o.yaw+Math.PI;P.pitch=0;
- snow.visible=true;HEMI.intensity=1.25;MOONL.intensity=.55;roomL.intensity=0;fireL.intensity=0;$('mini').hidden=false;qTimer=0}
+ snow.visible=true;HEMI.intensity=1.25;MOONL.intensity=st.quality==='hoch'?.8:.55;roomL.intensity=0;fireL.intensity=0;$('mini').hidden=false;qTimer=0}
 function openItem(id){const I=ITEMS[id];st.panel='info';$('iTitle').textContent=I.t;$('iBody').innerHTML=I.b.map(p=>`<p>${p}</p>`).join('');$('info').hidden=false;updHint();checkTask('item',id);setTimeout(()=>$('iClose').focus({preventScroll:true}),0)}
 
 /* ---------- KayKit-Modelle (CC0) ---------- */
@@ -1109,17 +1117,33 @@ function frame(){
  // Viertel
  qTimer-=dt;if(st.started&&!st.inside&&qTimer<=0){qTimer=.3;const q=quarterAt(P.x,P.z);const w=$('where');w.textContent=q?q.n:'Vor der Stadt';if(q&&!st.qSeen.has(q.id)){st.qSeen.add(q.id);hud();toast('Neues Viertel entdeckt: '+q.n,q.d)}}
  if(st.started&&!st.inside){mini.save();mini.clearRect(0,0,340,340);mini.beginPath();mini.arc(170,170,170,0,7);mini.clip();drawMap(mini,340,340,(st.inside?st.outside:P).x,(st.inside?st.outside:P).z,2.2,false);mini.restore()}
- renderer.render(scene,camera);requestAnimationFrame(frame);
+ if(MOONL.castShadow){MOONL.position.set(P.x+SUND.x*250,SUND.y*250,P.z+SUND.z*250);MOONL.target.position.set(P.x,0,P.z)}
+ if(st.quality==='hoch'&&composer)composer.render();else renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 
+/* ---------- Qualität: Schatten, Leuchten ---------- */
+let composer=null,bloom=null;const SUND=new THREE.Vector3(-380,330,-560).normalize();
+MOONL.shadow.mapSize.set(2048,2048);Object.assign(MOONL.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:500});MOONL.shadow.bias=-.0004;MOONL.shadow.normalBias=.04;scene.add(MOONL.target);
+function shadowFlags(){scene.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh)||o.userData.noShadow)return;const basic=o.material&&(o.material.isMeshBasicMaterial||o.material.isShaderMaterial);if(basic)return;o.castShadow=!o.userData.terrain;o.receiveShadow=true})}
+function applyQuality(q){st.quality=q;try{localStorage.setItem('kb_q',q)}catch(e){}
+ const hi=q==='hoch';renderer.setPixelRatio(Math.min(devicePixelRatio,hi?2:1));renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=hi;renderer.shadowMap.type=THREE.PCFSoftShadowMap;MOONL.castShadow=hi;MOONL.intensity=st.inside?0:(hi?.8:.55);
+ shadowFlags();scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)});
+ if(hi&&!composer){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.45,.5,.9);composer.addPass(bloom);composer.addPass(new OutputPass())}
+ if(composer)composer.setSize(innerWidth,innerHeight);
+ document.querySelectorAll('#qsel button').forEach(b=>b.setAttribute('aria-checked',b.dataset.q===q))}
+addEventListener('resize',()=>{if(composer)composer.setSize(innerWidth,innerHeight)});
+document.querySelectorAll('#qsel button').forEach(b=>b.onclick=()=>applyQuality(b.dataset.q));
+let q0=isTouch?'normal':'hoch';try{q0=localStorage.getItem('kb_q')||q0}catch(e){}
+st.quality=q0;document.querySelectorAll('#qsel button').forEach(b=>b.setAttribute('aria-checked',b.dataset.q===q0));
 /* ---------- Start ---------- */
 camera.position.set(P.x,P.y,P.z);
 (async()=>{
  try{await Promise.race([document.fonts.load('700 40px Alegreya'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
- await loadKK();await loadNPCs();setLoad('Bereit.');$('go').disabled=false;$('go').focus();
+ await loadKK();await loadNPCs();applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();
 })();
 requestAnimationFrame(frame);
-if(location.hash==='#dev')window.__k={P,st};
+if(location.hash==='#dev')window.__k={P,st,applyQuality};
 $('go').onclick=()=>{$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Dein Auftragsbuch'+(isTouch?' (Aufträge)':' (B)')+' sagt dir, was du herausfinden sollst. Die Tafel rechts erklärt den Anfang.'),600)};
 }
 </script>
