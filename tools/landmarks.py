@@ -11,19 +11,44 @@ MATS = [('sand', (.72, .5, .44)), ('stone', (.62, .6, .56)), ('slate', (.2, .22,
         ('plank', (.48, .32, .2)), ('tile', (.18, .4, .26)), ('earth', (.3, .26, .22)), ('pewter', (.6, .62, .64)), ('plaster', (.9, .86, .78)), ('leather', (.35, .22, .14)), ('fire', (1, .5, .2)), ('cloth', (.45, .12, .12))]
 MI = {n: i for i, (n, _) in enumerate(MATS)}
 
-def riverZ(x): return 41 + 3 * math.sin(x * 0.018 + 0.6)
+LAY = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walls.json')))
+RV = LAY['rv']; TOWN = LAY['town']; CAS = LAY['castle']
 def sstep(a, b, x):
     t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+def segDist(px, pz, a, b):
+    dx, dz = b[0] - a[0], b[1] - a[1]; l = dx * dx + dz * dz
+    t = max(0, min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l))
+    return math.hypot(px - a[0] - t * dx, pz - a[1] - t * dz)
+def riverDist(x, z): return min(segDist(x, z, RV[i], RV[i + 1]) for i in range(len(RV) - 1))
+def inPoly(x, z, P):
+    c = False; j = len(P) - 1
+    for i in range(len(P)):
+        xi, zi = P[i]; xj, zj = P[j]
+        if (zi > z) != (zj > z) and x < (xj - xi) * (z - zi) / (zj - zi) + xi: c = not c
+        j = i
+    return c
 def groundH(x, z):
-    h = 0; n = sstep(-56, -74, z)
+    h = 0; nb = -46 + (-170 + 46) * sstep(-118, -150, x); n = sstep(nb, nb - 24, z)
     if n > 0:
-        c = 34 * math.exp(-((x - 10) ** 2 + (z + 114) ** 2) / (2 * 30 * 30))
-        side = min(42, (-z - 58) * .32) + 3 * math.sin(x * .05) + 2 * math.sin(x * .13 + z * .07)
-        h += n * max(c, side * .75)
-    s = sstep(92, 122, z)
-    if s > 0: h += s * (min(40, (z - 92) * .35) + 2 * math.sin(x * .07))
-    d = abs(z - riverZ(x)); h -= 2.4 * (1 - sstep(4.5, 7.5, d))
+        c = 40 * math.exp(-((x - CAS['x']) ** 2 + (z - CAS['z']) ** 2) / (2 * 34 * 34))
+        side = min(60, (nb - z) * .3) + 3 * math.sin(x * .05) + 2 * math.sin(x * .13 + z * .07)
+        h += n * max(c, side * .8)
+    s = sstep(345, 390, z)
+    if s > 0: h += s * (min(45, (z - 345) * .35) + 2 * math.sin(x * .07))
+    w = sstep(-345, -390, x)
+    if w > 0: h += w * (min(45, (-x - 345) * .35) + 2 * math.sin(z * .06))
+    e = sstep(300, 350, x) * sstep(120, 60, z)
+    if e > 0: h += e * min(35, (x - 300) * .3)
+    h -= 2.4 * (1 - sstep(4, 7, riverDist(x, z)))
     return h
+
+class LB:
+    """Bauen in lokalen Koordinaten (Ursprung o, Drehung ang um die Hochachse)."""
+    def __init__(s, b, o, ang): s.b = b; s.o = Vector(o); s.R = Matrix.Rotation(ang, 3, 'Y')
+    def P(s, p): return s.o + s.R @ Vector(p)
+    def box(s, c, sz, m, R=None): s.b.box(s.P(c), sz, m, s.R @ R if R is not None else s.R)
+    def beam(s, a, c, t, d, m, up=(0, 1, 0)): s.b.beam(s.P(a), s.P(c), t, d, m, up=tuple(s.R @ Vector(up)))
+    def poly(s, pts, m): s.b.poly([s.P(p) for p in pts], m)
 
 class B:
     def __init__(s): s.bm = bmesh.new()
@@ -139,48 +164,49 @@ def arch_recess(b, c, w, h, normal, depth=.6, mat='dark', ring='stone'):
         b.beam(a, e, .3, .22, ring)
 
 def church(b):
-    cx, cz, L, W, H = 67, -2, 26, 12, 12
+    C = LAY['church']; cx, cz, L, W, H, tw, th, tx = C['cx'], C['cz'], C['L'], C['W'], C['H'], C['tw'], C['th'], C['tx']
+    k = H / 12; ar = 5.7 * W / 12
     b.box((cx, H / 2, cz), (L, H, W), 'sand')
     b.box((cx, .4, cz), (L + .4, .8, W + .4), 'stone')
-    for i in range(6):
-        x = cx - L / 2 + 1.2 + i * 4.8 + (0 if i < 5 else -.6)
+    nb = round((L - 2.4) / 4.8); st = (L - 2.4) / nb
+    for i in range(nb + 1):
+        x = cx - L / 2 + 1.2 + i * st
         for sd in (-1, 1):
             z = cz + sd * (W / 2 + .55)
-            b.box((x, 4, z), (1.0, 8, 1.1), 'sand'); b.box((x, 9, cz + sd * (W / 2 + .35)), (.9, 3, .7), 'sand')
-            b.box((x, 10.6, cz + sd * (W / 2 + .3)), (1.0, .3, .8), 'stone')
+            b.box((x, 4 * k, z), (1.0, 8 * k, 1.1), 'sand'); b.box((x, 9 * k, cz + sd * (W / 2 + .35)), (.9, 3 * k, .7), 'sand')
+            b.box((x, 10.6 * k, cz + sd * (W / 2 + .3)), (1.0, .3, .8), 'stone')
     cols = ['glassR', 'glassB', 'glassY']
-    for i in range(5):
-        x = cx - L / 2 + 3.6 + i * 4.8
-        for sd in (-1, 1): lancet(b, (x, 3.4, cz + sd * W / 2), 1.7, 6.0, (0, sd), cols[i % 3])
+    for i in range(nb):
+        x = cx - L / 2 + 1.2 + (i + .5) * st
+        for sd in (-1, 1): lancet(b, (x, 3.4 * k, cz + sd * W / 2), 1.7, 6.0 * k, (0, sd), cols[i % 3])
     b.box((cx, H + .25, cz), (L + .3, .5, W + .3), 'stone')
     gable_roof(b, cx, cz, W, L, H, 1.3, ang=math.pi / 2)
     gable_wall(b, cx, cz, W, H, W / 2 * 1.3, L / 2, math.pi / 2, 'sand'); gable_wall(b, cx, cz, W, H, W / 2 * 1.3, -L / 2, math.pi / 2, 'sand')
     # Chor (halbes Achteck)
     ax = cx + L / 2
-    b.prism((ax, 0, cz), 5.7, H - 1, 8, 'sand', a0=-math.pi / 2, arc=math.pi, cap=False)
+    b.prism((ax, 0, cz), ar, H - 1, 8, 'sand', a0=-math.pi / 2, arc=math.pi, cap=False)
     for i in range(5):
         a = -math.pi / 2 + math.pi * i / 4
-        b.box((ax + math.cos(a) * 6.1, 4.5, cz + math.sin(a) * 6.1), (1.0, 9, 1.0), 'sand', b.roty(-a))
+        b.box((ax + math.cos(a) * (ar + .4), 4.5 * k, cz + math.sin(a) * (ar + .4)), (1.0, 9 * k, 1.0), 'sand', b.roty(-a))
     for i in range(4):
         a = -math.pi / 2 + math.pi * (i + .5) / 4
-        lancet(b, (ax + math.cos(a) * 5.55, 3.4, cz + math.sin(a) * 5.55), 1.3, 5.2, (math.cos(a), math.sin(a)), cols[(i + 1) % 3], tracery=False)
-    b.prism((ax, H - 1, cz), 6.3, 0.01, 8, 'slate', r2=.2, a0=-math.pi / 2, arc=math.pi, cap=False)
+        lancet(b, (ax + math.cos(a) * (ar - .15), 3.4 * k, cz + math.sin(a) * (ar - .15)), 1.3, 5.2 * k, (math.cos(a), math.sin(a)), cols[(i + 1) % 3], tracery=False)
+    b.prism((ax, H - 1, cz), ar + .6, 0.01, 8, 'slate', r2=.2, a0=-math.pi / 2, arc=math.pi, cap=False)
     b.cone((ax, H - 1, cz), .01, .01, 3, 'slate')
     # Kegeldach des Chors
     seg = 8
     for i in range(seg):
         a1 = -math.pi / 2 + math.pi * i / seg; a2 = -math.pi / 2 + math.pi * (i + 1) / seg
-        p1 = (ax + math.cos(a1) * 6.3, H - 1, cz + math.sin(a1) * 6.3); p2 = (ax + math.cos(a2) * 6.3, H - 1, cz + math.sin(a2) * 6.3)
+        p1 = (ax + math.cos(a1) * (ar + .6), H - 1, cz + math.sin(a1) * (ar + .6)); p2 = (ax + math.cos(a2) * (ar + .6), H - 1, cz + math.sin(a2) * (ar + .6))
         b.poly([p2, p1, (ax, H + 6.5, cz)], 'roof'); b.poly([p1, p2, (ax, H + 6.5, cz)], 'roof')
     # Westturm
-    tx, tw, th = cx - L / 2 - 3.2, 7, 26
     b.box((tx, th / 2, cz), (tw, th, tw), 'sand')
-    for y in (8, 16, th - .3): b.box((tx, y, cz), (tw + .4, .35, tw + .4), 'stone')
+    for y in (th * .3, th * .6, th - .3): b.box((tx, y, cz), (tw + .4, .35, tw + .4), 'stone')
     for sx in (-1, 1):
-        for sz in (-1, 1): b.box((tx + sx * (tw / 2 + .15), 9, cz + sz * (tw / 2 + .15)), (.9, 18, .9), 'sand')
+        for sz in (-1, 1): b.box((tx + sx * (tw / 2 + .15), th * .35, cz + sz * (tw / 2 + .15)), (.9, th * .7, .9), 'sand')
     for nrm in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         for o in (-1, 1):
-            p = Vector((tx, 19.5, cz)) + Vector((nrm[0], 0, nrm[1])) * (tw / 2) + Vector((-nrm[1], 0, nrm[0])) * o * 1.2
+            p = Vector((tx, th * .74, cz)) + Vector((nrm[0], 0, nrm[1])) * (tw / 2) + Vector((-nrm[1], 0, nrm[0])) * o * 1.4
             lancet(b, p, 1.1, 4.0, nrm, 'dark', tracery=False)
             for k in range(5):
                 q = p + Vector((0, .6 + k * .6, 0)) + Vector((nrm[0], 0, nrm[1])) * .06
@@ -189,13 +215,13 @@ def church(b):
     sp = 8
     for i in range(sp):
         a1 = 2 * math.pi * i / sp + math.pi / 8; a2 = 2 * math.pi * (i + 1) / sp + math.pi / 8
-        r = 4.8
+        r = tw * .69
         p1 = (tx + math.cos(a1) * r, th, cz + math.sin(a1) * r); p2 = (tx + math.cos(a2) * r, th, cz + math.sin(a2) * r)
         b.poly([p2, p1, (tx, th + 15, cz)], 'slate')
         mid = ((p1[0] + p2[0]) / 2, th, (p1[2] + p2[2]) / 2)
     for sx in (-1, 1):
         for sz in (-1, 1):
-            b.box((tx + sx * 3.2, th + .8, cz + sz * 3.2), (.7, 1.6, .7), 'sand'); b.cone((tx + sx * 3.2, th + 1.6, cz + sz * 3.2), .55, 2.2, 4, 'slate', a0=math.pi / 4)
+            b.box((tx + sx * tw * .46, th + .8, cz + sz * tw * .46), (.7, 1.6, .7), 'sand'); b.cone((tx + sx * tw * .46, th + 1.6, cz + sz * tw * .46), .55, 2.2, 4, 'slate', a0=math.pi / 4)
     b.box((tx, th + 15.3, cz), (.12, 1.4, .12), 'iron'); b.box((tx, th + 15.6, cz), (.8, .1, .1), 'iron')
     # Portal (Westseite)
     px = tx - tw / 2
@@ -203,14 +229,14 @@ def church(b):
     for k in range(3): b.box((px - .6 - k * .5, .1 + k * .0, cz), (.5, .2 - k * .0, 4.5 - k * .6), 'stone')
 
 def rathaus(b):
-    x, z, w, d = 33, -19.5, 16, 10
+    Rh = LAY['rathaus']; x, z, w, d = Rh['x'], Rh['z'], Rh['w'], Rh['d']; q = w / 16
     b.box((x, 1.8, z), (w, 3.6, d), 'stone')
     b.box((x, 5.1, z), (w, 3, d), 'ochre'); b.box((x, 8.1, z), (w, 3, d), 'ochre')
     for y in (3.6, 6.6, 9.6): b.box((x, y, z), (w + .3, .28, d + .3), 'stone')
     for sx in (-1, 1):
         for sz in (-1, 1):
             for k in range(8): b.box((x + sx * (w / 2 - .25), 3.8 + k * .73, z + sz * (d / 2 - .25)), (.62 if k % 2 else .5, .36, .62 if k % 2 == 0 else .5), 'stone')
-    for i, ox in enumerate((-5, 0, 5)):
+    for i, ox in enumerate((-5 * q, 0, 5 * q)):
         arch_recess(b, (x + ox, 0, z + d / 2 + .01), 3.0, 3.3, (0, 1), ring='stone')
     def ren_window(c, normal, lit=True):
         nx, nz = normal; t = Vector((-nz, 0, nx)); n = Vector((nx, 0, nz)); c = Vector(c)
@@ -219,7 +245,7 @@ def rathaus(b):
         for s in (-1, 1): b.box(c + Vector((0, s * .83, 0)) + n * .09, (1.42 if nz else .16, .18, .16 if nz else 1.42), 'stone')
         b.box(c + n * .1, (.1 if nz else .1, 1.5, .1), 'stone'); b.box(c + Vector((0, .25, 0)) + n * .1, (1.1 if nz else .1, .1, .1 if nz else 1.1), 'stone')
     for fy in (5.1, 8.1):
-        for ox in (-6, -3.2, 3.2, 6):
+        for ox in (-6 * q, -3.2 * q, 3.2 * q, 6 * q):
             ren_window((x + ox, fy, z + d / 2), (0, 1)); ren_window((x + ox, fy, z - d / 2), (0, -1), lit=False)
         for oz in (-2.4, 2.4):
             for sx in (-1, 1): ren_window((x + sx * w / 2, fy, z + oz), (sx, 0), lit=sx > 0)
@@ -240,15 +266,17 @@ def rathaus(b):
             b.box((x + sx * (w / 2 + .05), 9.6 + (i + 1) * 1.2 + .14, z + bw / 2 - .25), (.85, .1, .65), 'snow')
             b.box((x + sx * (w / 2 + .05), 9.6 + (i + 1) * 1.2 + .14, z - bw / 2 + .25), (.85, .1, .65), 'snow')
         ren_window((x + sx * (w / 2 + .45), 11.5, z), (sx, 0), lit=False)
-    for ox in (-3.5, 3.5):
+    for ox in (-3.5 * q, 3.5 * q):
         dx = x + ox; dz = z + d / 2 - 1.0
         b.box((dx, 11.2, dz), (1.6, 1.6, 1.8), 'ochre'); ren_window((dx, 11.2, dz + .9), (0, 1))
         gable_roof(b, dx, dz + .2, 1.8, 2.2, 12.0, 1.0, ang=0, eo=.2, ez=.1)
 
-def bridge(b):
-    x, zc, half = -55, riverZ(-55), 9.0
+def bridge(b0):
+    A, Bq = LAY['bridge']['a'], LAY['bridge']['b']; ln = math.hypot(Bq[0] - A[0], Bq[1] - A[1])
+    b = LB(b0, ((A[0] + Bq[0]) / 2, 0, (A[1] + Bq[1]) / 2), math.atan2(Bq[0] - A[0], Bq[1] - A[1]))
+    x, zc, half = 0.0, 0.0, ln / 2
     by = lambda z: .35 + .9 * (1 - ((z - zc) / half) ** 2)
-    spans = [(zc - 4.4, 3.6), (zc + 4.4, 3.6)]
+    spans = [(zc - half * .49, half * .4), (zc + half * .49, half * .4)]
     def arch_y(z):
         for c, hs in spans:
             if abs(z - c) < hs: return -1.2 + .9 + math.sqrt(1 - ((z - c) / hs) ** 2) * 1.6
@@ -278,38 +306,37 @@ def bridge(b):
 
 def walls(b, data):
     W = data['walls']
-    for (a, c) in W:
-        ax, az = a; cx, cz = c
+    for wl in W:
+        (ax, az), (cx, cz) = wl[0], wl[1]; top = wl[2] if len(wl) > 2 else 7
         dx, dz = cx - ax, cz - az; L = math.hypot(dx, dz)
         if L < .5: continue
         mx, mz = (ax + cx) / 2, (az + cz) / 2
         ang = math.atan2(dx, dz)
         R = Matrix.Rotation(ang, 3, 'Y')
-        base = min(groundH(ax, az), groundH(cx, cz), 0) - 1.5
-        b.box((mx, (base + 6.3) / 2, mz), (1.6, 6.3 - base, L), 'stone', R)
+        base = min(groundH(ax, az), groundH(cx, cz), 0) - 1.5; g = top - 7
+        b.box((mx, (base + 6.3 + g) / 2, mz), (1.6, 6.3 + g - base, L + .05), 'stone', R)
         # Wehrgang-Brüstung außen mit Zinnen, innen niedrige Mauer
         mid = Vector((mx, 0, mz)); tz = Vector((dx, 0, dz)).normalized(); nn = Vector((tz.z, 0, -tz.x))
-        south = mz > 45
-        ctr = Vector((-58, 0, 68)) if south else Vector((0, 0, -10))
-        if (mid - ctr).dot(nn) < 0: nn = -nn
-        b.box(mid + nn * .55 + Vector((0, 6.75, 0)), (.5, .9, L), 'stone', R)
+        q = mid + nn * 3
+        if inPoly(q.x, q.z, TOWN): nn = -nn
+        b.box(mid + nn * .55 + Vector((0, 6.75 + g, 0)), (.5, .9, L), 'stone', R)
         k = 0; t = .45
         while t < L - .3:
             p = Vector((ax, 0, az)) + tz * t + nn * .55
-            b.box(p + Vector((0, 7.75, 0)), (.55, 1.1, .85), 'stone', R)
-            if k % 2 == 0: b.box(p + Vector((0, 7.6, 0)) + nn * .29, (.02, .55, .1), 'dark', R)
-            b.box(p + Vector((0, 8.35, 0)), (.6, .1, .9), 'snow', R)
+            b.box(p + Vector((0, 7.75 + g, 0)), (.55, 1.1, .85), 'stone', R)
+            if k % 2 == 0: b.box(p + Vector((0, 7.6 + g, 0)) + nn * .29, (.02, .55, .1), 'dark', R)
+            b.box(p + Vector((0, 8.35 + g, 0)), (.6, .1, .9), 'snow', R)
             t += 1.7; k += 1
-        b.box(mid - nn * .65 + Vector((0, 6.6, 0)), (.3, .6, L), 'stone', R)
-        b.box(mid + Vector((0, 6.35, 0)), (.9, .08, L), 'snow', R)
+        b.box(mid - nn * .65 + Vector((0, 6.6 + g, 0)), (.3, .6, L), 'stone', R)
+        b.box(mid + Vector((0, 6.35 + g, 0)), (.9, .08, L), 'snow', R)
     for T in data['towers']:
         x, z, r, h = T['x'], T['z'], T['r'], T['h']
-        base = min(groundH(x, z), 0) - 1
+        base = min(groundH(x, z), 0) - 1; g = max(0, groundH(x, z))
         b.prism((x, base, z), r * 1.06, h - base, 16, 'stone', r2=r)
         b.prism((x, h - .2, z), r + .25, .35, 16, 'stone')
         for k in range(6):
             a = 2 * math.pi * k / 6 + .3
-            for y in (4, 8.5):
+            for y in (4 + g, 8.5 + g):
                 b.box((x + math.cos(a) * (r + .02), y, z + math.sin(a) * (r + .02)), (.12, .7, .12), 'dark', b.roty(-a))
         b.cone((x, h + .15, z), r + .7, r * 1.8, 16, 'slate')
         b.cone((x, h + .15 + r * .9, z), (r + .7) * .5 + .05, r * .9 + .05, 16, 'snow')
@@ -335,7 +362,7 @@ def walls(b, data):
             b.poly([p1, p2, loc(0, H + 6, 0)], 'slate'); b.poly([p2, p1, loc(0, H + 6, 0)], 'slate')
 
 def castle(b):
-    x, z = 10, -114; g = groundH(x, z)
+    x, z = CAS['x'], CAS['z']; g = groundH(x, z)
     b.prism((x, g - 3, z), 5.4, 26, 20, 'stone', r2=5.0)
     b.prism((x, g + 22.6, z), 5.9, 1.2, 20, 'stone')
     for k in range(14):
@@ -371,7 +398,7 @@ def castle(b):
     gable_roof(b, px, pz, 6, 10, pb + 7, 1.24, ang=pa + math.pi / 2)
 
 def chapel(b):
-    x, z = -38, 57
+    x, z = LAY['chapel']['x'], LAY['chapel']['z']
     b.box((x, 3, z), (6, 6, 10), 'sand'); b.box((x, .3, z), (6.4, .6, 10.4), 'stone')
     for i in range(3):
         zz = z - 3.3 + i * 3.3
@@ -381,8 +408,8 @@ def chapel(b):
             for sx in (-1, 1): lancet(b, (x + sx * 3, 1.8, zz + 1.65), 1.0, 3.2, (sx, 0), 'glassY', tracery=False)
     gable_roof(b, x, z, 6, 10, 6, 1.4)
     for sz in (-1, 1): gable_wall(b, x, z, 6, 6, 3 * 1.4, sz * 5, 0, 'sand')
-    arch_recess(b, (x, 0, z - 5.01), 1.6, 2.6, (0, -1), ring='sand')
-    b.box((x, 6 + 4.2 + .6, z - 3), (.9, 1.2, .9), 'wood'); b.cone((x, 6 + 4.2 + 1.2, z - 3), .9, 3.0, 6, 'slate')
+    arch_recess(b, (x, 0, z + 5.01), 1.6, 2.6, (0, 1), ring='sand')
+    b.box((x, 6 + 4.2 + .6, z + 3), (.9, 1.2, .9), 'wood'); b.cone((x, 6 + 4.2 + 1.2, z + 3), .9, 3.0, 6, 'slate')
 
 def bake_export(o, path, samples=6):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples
@@ -619,7 +646,7 @@ def room_keller(b):
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    data = json.load(open(os.path.join(os.path.dirname(__file__), 'walls.json')))
+    data = LAY
     which = sys.argv[2:] or ['church', 'rathaus', 'bridge', 'walls', 'castle', 'chapel']
     for nm in which:
         bpy.ops.wm.read_factory_settings(use_empty=True)
