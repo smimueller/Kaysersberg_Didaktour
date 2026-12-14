@@ -626,7 +626,7 @@ const SMOKE=[];{const ch=CHIMNEYS.filter(()=>rnd()<.22).slice(0,26);for(const c 
 const P={x:-100,z:13,yaw:-Math.PI/2,pitch:.02,y:1.7};
 const st={started:false,locked:false,panel:null,keys:{},target:null,qSeen:new Set(),pSeen:new Set(),sSeen:new Set(),joy:{x:0,y:0},cur:null};
 const nQ=QUARTERS.length,nP=NPCS.length,nS=INTER.filter(i=>i.kind==='sign').length;
-function hud(){$('cQ').textContent=`Viertel ${st.qSeen.size}/${nQ}`;$('cP').textContent=`Gespräche ${st.pSeen.size}/${nP}`;$('cS').textContent=`Tafeln ${st.sSeen.size}/${nS}`}
+function hud(){$('cA').textContent=`Aufträge ${TASKS.filter(t=>t.done).length}/${TASKS.length}`;$('cQ').textContent=`Viertel ${st.qSeen.size}/${nQ}`;$('cP').textContent=`Gespräche ${st.pSeen.size}/${nP}`;$('cS').textContent=`Tafeln ${st.sSeen.size}/${nS}`}
 let toastT=0;function toast(t,s){$('tT').textContent=t;$('tS').textContent=s||'';$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),4800)}
 
 /* Steuerung */
@@ -640,6 +640,7 @@ addEventListener('mousemove',e=>{if(st.panel)return;if(st.locked){look(e.movemen
 function look(dx,dy){P.yaw-=dx*.0024;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-dy*.0024))}
 addEventListener('keydown',e=>{st.keys[e.code]=true;
  if(e.code==='KeyM'&&st.started){st.panel==='map'?closePanel():(st.panel||openMap())}
+ if(e.code==='KeyB'&&st.started){st.panel==='book'?closePanel():(st.panel||openBook())}
  if(e.code==='KeyE'&&st.started&&!st.panel&&st.target)interact();
  if(e.code==='Escape'&&st.panel)closePanel();});
 addEventListener('keyup',e=>{st.keys[e.code]=false});
@@ -656,6 +657,7 @@ if(isTouch){
  canvas.addEventListener('touchmove',e=>{for(const t of e.changedTouches){const o=lk[t.identifier];if(!o||st.panel)continue;look((t.clientX-o.x)*1.6,(t.clientY-o.y)*1.6);o.x=t.clientX;o.y=t.clientY}e.preventDefault()},{passive:false});
  canvas.addEventListener('touchend',e=>{for(const t of e.changedTouches)delete lk[t.identifier]});
  $('bTalk').addEventListener('click',()=>{if(st.target)interact()});
+ $('bBook').addEventListener('click',()=>{st.panel==='book'?closePanel():openBook()});
  $('bMap').addEventListener('click',()=>{st.panel==='map'?closePanel():openMap()});
 }
 $('mini').addEventListener('click',()=>{if(!st.panel)openMap()});
@@ -665,12 +667,36 @@ function interact(){const t=st.target;if(!t)return;if(document.pointerLockElemen
  if(t.kind==='npc')openTalk(t.npc);else openInfo(t.id)}
 function openTalk(n){st.panel='dlg';st.cur=n;n.talking=true;$('dName').textContent=n.name;$('dRole').textContent=n.role;$('dText').textContent=n.hi;n.asked??=new Set();renderOpts(n);$('dlg').hidden=false;updHint();
  if(!st.pSeen.has(n.id)){st.pSeen.add(n.id);hud()}}
-function renderOpts(n){const o=$('dOpts');o.innerHTML='';n.t.forEach(([q,a],i)=>{const b=document.createElement('button');b.textContent=q;if(n.asked.has(i))b.className='done';b.onclick=()=>{n.asked.add(i);$('dText').textContent=a;renderOpts(n)};o.appendChild(b)});
+function renderOpts(n){const o=$('dOpts');o.innerHTML='';n.t.forEach(([q,a],i)=>{const b=document.createElement('button');b.textContent=q;if(n.asked.has(i))b.className='done';b.onclick=()=>{n.asked.add(i);$('dText').textContent=a;renderOpts(n);checkTask('npc',n.id,i)};o.appendChild(b)});
  const by=document.createElement('button');by.className='bye';by.textContent='Auf Wiedersehen';by.onclick=closePanel;o.appendChild(by);setTimeout(()=>o.querySelector('button')?.focus({preventScroll:true}),0)}
-function openInfo(id){const I=INFOS[id];st.panel='info';$('iTitle').textContent=I.t;$('iBody').innerHTML=I.b.map(p=>`<p>${p}</p>`).join('')+(I.a?`<p class="aside">${I.a}</p>`:'');$('info').hidden=false;updHint();if(!st.sSeen.has(id)){st.sSeen.add(id);hud()}setTimeout(()=>$('iClose').focus({preventScroll:true}),0)}
+function openInfo(id){const I=INFOS[id];st.panel='info';$('iTitle').textContent=I.t;$('iBody').innerHTML=I.b.map(p=>`<p>${p}</p>`).join('')+(I.a?`<p class="aside">${I.a}</p>`:'');$('info').hidden=false;updHint();if(!st.sSeen.has(id)){st.sSeen.add(id);hud()}checkTask('sign',id);setTimeout(()=>$('iClose').focus({preventScroll:true}),0)}
 $('iClose').onclick=closePanel;$('mapClose').onclick=closePanel;
 $('map').addEventListener('click',e=>{if(e.target.id==='map')closePanel()});
-function closePanel(){if(st.cur){st.cur.talking=false;st.cur=null}$('dlg').hidden=$('info').hidden=$('map').hidden=true;st.panel=null;st.keys={};updHint();if(!isTouch&&st.started)lock()}
+function closePanel(){if(st.cur){st.cur.talking=false;st.cur=null}$('dlg').hidden=$('info').hidden=$('map').hidden=$('book').hidden=true;st.panel=null;st.keys={};updHint();if(!isTouch&&st.started)lock()}
+
+/* Auftragsbuch */
+const TASKS=[
+ {q:'Warum liegt der Markt mitten in der Stadt?',tip:'Frag die Marktfrau auf dem Marktplatz.',by:[['npc','markt',0],['sign','markt']],m:'Am Markt kreuzen sich die Wege. Handel, Rathaus und Kirche bilden das Zentrum.'},
+ {q:'Wer regiert die Stadt – und wo?',tip:'Vor dem Rathaus am Markt steht ein Ratsherr.',by:[['npc','rat',0],['npc','rat',1],['sign','rathaus']],m:'Der Rat der Reichsstadt tagt im Rathaus am Markt. Wo gehandelt wird, braucht es Aufsicht.'},
+ {q:'Was unterscheidet eine Zunft von einer Gilde?',tip:'Vor der Stube der Kaufleute am Markt steht ein Kaufmann. Es gibt auch eine Tafel dazu.',by:[['npc','kaufmann',1],['sign','zunft']],m:'Zunft = Handwerker eines Gewerbes, Gilde = Kaufleute. Beide treffen sich in ihrer Stube.'},
+ {q:'Warum arbeiten die Gerber am Fluss – und warum flussabwärts?',tip:'Geh am Fluss entlang nach Osten, hinter die Häuser an der Hauptstraße.',by:[['npc','gerber',1]],m:'Gerber brauchen viel Wasser. Gestank und Schmutzwasser sollen die Stadt verlassen – also an den Rand, flussabwärts.'},
+ {q:'Warum steht die Schmiede gleich am Stadttor?',tip:'Die Schmiede ist beim Obertor im Westen, wo du hereingekommen bist.',by:[['npc','schmied',0],['npc','schmied',1]],m:'Am Tor kommen Fuhrleute mit Pferden und Wagen an. Feuer und Lärm bleiben am Rand.'},
+ {q:'Warum wohnen die Winzer im Norden der Stadt?',tip:'Folge dem Weg vom Markt Richtung Burg und bieg in die Winzergasse ein.',by:[['npc','winzerin',0]],m:'Vom Burgtor ist es nicht weit zu den Reben am Hang. Unter den Häusern liegen die Weinkeller.'},
+ {q:'Wozu braucht die Stadt eine Mauer?',tip:'Sprich mit dem Torwächter am Obertor oder lies die Tafel dort.',by:[['npc','wache',0],['sign','mauer']],m:'Die Mauer schützt die Stadt und zeigt: Hier drinnen gilt Stadtrecht.'},
+ {q:'Warum steht über der Stadt eine Burg?',tip:'Nimm den Burgweg durch das Burgtor im Norden den Hang hinauf.',by:[['npc','burgwache',0],['sign','burg']],m:'Die Burg kontrolliert das Weisstal, den Weg zwischen Rheinebene und Lothringen. Unter ihr wuchs die Stadt.'},
+];
+TASKS.forEach(t=>{t.done=false;t.showTip=false});
+function checkTask(kind,id,idx){for(const t of TASKS){if(t.done)continue;if(t.by.some(b=>b[0]===kind&&b[1]===id&&(b[2]===undefined||b[2]===idx))){t.done=true;hud();const n=TASKS.filter(x=>x.done).length;
+  if(n===TASKS.length)toast('Alle Aufträge erledigt!','Öffne dein Auftragsbuch'+(isTouch?'':' (B)')+' und sieh dir an, was du herausgefunden hast.');else toast('Auftrag erledigt ('+n+'/'+TASKS.length+')',t.q);
+  if(kind==='npc')$('dText').insertAdjacentHTML('beforeend','<br><small style="color:#b3262f;font-weight:700">✔ Auftrag erledigt – steht jetzt in deinem Auftragsbuch.</small>')}}}
+function renderBook(){
+ const all=TASKS.every(t=>t.done);$('bSum').hidden=!all;
+ if(all)$('bSum').innerHTML='<h3>Das hast du herausgefunden</h3><table><tr><td>In der Mitte</td><td>Markt, Rathaus, Kirche, Kaufleute: Handel, Verwaltung und Glaube brauchen viele Menschen und kurze Wege.</td></tr><tr><td>Am Stadtrand</td><td>Schmiede, Gerber und Färber: Feuer, Lärm und Gestank sollen die Stadt nicht stören.</td></tr><tr><td>Am Fluss</td><td>Gerber und Färber brauchen viel Wasser – flussabwärts, damit ihr Schmutzwasser die Stadt verlässt.</td></tr><tr><td>Am Tor und Hang</td><td>Schmiede bei den Fuhrleuten, Winzer nah an ihren Reben: kurze Wege zu Kunden und Rohstoffen.</td></tr><tr><td>Oben und außen</td><td>Burg und Mauer schützen die Stadt und kontrollieren das Tal.</td></tr></table><p style="margin:10px 0 0"><b>Merke:</b> Jedes Gewerbe liegt dort, wo es das findet, was es braucht – und wo es andere am wenigsten stört. So entsteht die funktionsräumliche Gliederung der Stadt.</p>';
+ $('bList').innerHTML=TASKS.map((t,i)=>`<li class="${t.done?'ok':''}"><span class="box"></span><div><b>${t.q}</b>${t.done?`<div class="merk">${t.m}</div>`:`<div class="tip">${t.showTip?t.tip:`<button data-i="${i}">Tipp zeigen</button>`}</div>`}</div></li>`).join('');
+ $('bList').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{TASKS[b.dataset.i].showTip=true;renderBook()});
+}
+function openBook(){if(document.pointerLockElement)document.exitPointerLock();st.panel='book';renderBook();$('book').hidden=false;updHint();setTimeout(()=>$('bClose').focus({preventScroll:true}),0)}
+$('bClose').onclick=()=>closePanel();
 
 /* Karte */
 const BOUNDS={x1:-115,x2:120,z1:-140,z2:98};
@@ -749,5 +775,5 @@ camera.position.set(P.x,P.y,P.z);
  await loadKK();setLoad('Bereit.');$('go').disabled=false;$('go').focus();
 })();
 requestAnimationFrame(frame);
-$('go').onclick=()=>{$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Lies die Tafel rechts neben dem Tor und geh dann hinein.'),600)};
+$('go').onclick=()=>{$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Dein Auftragsbuch'+(isTouch?' (Aufträge)':' (B)')+' sagt dir, was du herausfinden sollst. Die Tafel rechts erklärt den Anfang.'),600)};
 }
