@@ -1604,6 +1604,7 @@ function auUpdate(dt,T){
   else{burst(t,{type:'bandpass',f:1700*r,q:.9,vol:.11,a:.012,dec:.13,rate:r});burst(t+.03,{type:'highpass',f:3500,vol:.05,a:.005,dec:.08})}}
 }
 
+let FPSN=0,FPST=0;const FPSEL=/fps/.test(location.hash)?Object.assign(document.body.appendChild(document.createElement('div')),{style:'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:40;background:rgba(0,0,0,.6);color:#fff;font:700 14px system-ui;padding:4px 10px;border-radius:8px'}):null;
 /* ---------- Schleife ---------- */
 const clock=new THREE.Clock();const tmpV=new THREE.Vector3();let qTimer=0,lastQ=null;
 function frame(){
@@ -1641,6 +1642,7 @@ function frame(){
  if(st.started&&!st.inside){mini.save();mini.clearRect(0,0,340,340);mini.beginPath();mini.arc(170,170,170,0,7);mini.clip();drawMap(mini,340,340,(st.inside?st.outside:P).x,(st.inside?st.outside:P).z,2.2,false);mini.restore()}
  if(MOONL.castShadow){MOONL.position.set(P.x+SUND.x*250,SUND.y*250,P.z+SUND.z*250);MOONL.target.position.set(P.x,0,P.z)}
  lifeUpdate(dt,T);try{auUpdate(dt,T)}catch(e){}
+ if(FPSEL){FPSN++;FPST+=dt;if(FPST>1){FPSEL.textContent=Math.round(FPSN/FPST)+' fps · '+st.quality;FPSN=0;FPST=0}}
  TEXU.uTime.value=T;if((st.cullT=(st.cullT||0)-dt)<0){st.cullT=.4;for(const g of GLOWS)g.visible=Math.abs(g.position.x-P.x)+Math.abs(g.position.z-P.z)<150;for(const a of LIFE.animals)a.g.visible=Math.abs(a.g.position.x-P.x)+Math.abs(a.g.position.z-P.z)<80}if(st.detail){const far=st.quality==='hoch'?230:150;for(const im of HCH){const c=im.boundingSphere.center;im.visible=Math.hypot(c.x-P.x,c.z-P.z)<far+im.boundingSphere.radius}}
  if(st.quality==='hoch'&&composer)composer.render();else renderer.render(scene,camera);requestAnimationFrame(frame);
 }
