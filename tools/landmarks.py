@@ -30,7 +30,7 @@ def inPoly(x, z, P):
 def groundH(x, z):
     h = 0; nb = -46 + (-170 + 46) * sstep(-118, -150, x); n = sstep(nb, nb - 24, z)
     if n > 0:
-        c = 40 * math.exp(-((x - CAS['x']) ** 2 + (z - CAS['z']) ** 2) / (2 * 34 * 34))
+        c = 62 * math.exp(-((x - CAS["x"]) ** 2 + (z - CAS["z"]) ** 2) / (2 * 40 * 40))
         side = min(60, (nb - z) * .3) + 3 * math.sin(x * .05) + 2 * math.sin(x * .13 + z * .07)
         h += n * max(c, side * .8)
     s = sstep(345, 390, z)

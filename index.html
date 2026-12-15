@@ -208,7 +208,7 @@ function groundH(x,z){
  const nb=-46+(-170+46)*sstep(-118,-150,x);
  const n=sstep(nb,nb-24,z);
  if(n>0){
-  const c=40*Math.exp(-((x-CASTLE.x)**2+(z-CASTLE.z)**2)/(2*34*34));
+  const c=62*Math.exp(-((x-CASTLE.x)**2+(z-CASTLE.z)**2)/(2*40*40));
   const side=Math.min(60,(nb-z)*0.3)+3*Math.sin(x*0.05)+2*Math.sin(x*0.13+z*0.07);
   h+=n*Math.max(c,side*0.8);
  }
@@ -236,7 +236,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x4c5a82,0.0058);
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,1500);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,1500);
 camera.rotation.order='YXZ';
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
@@ -461,35 +461,39 @@ function refreshArr(){for(const k in AMC)delete AMC[k];for(const[m,o]of ARRM)m.m
 /* ---------- Straßen ---------- */
 const GATES=[{n:'Obertor',x:-287,z:-131},{n:'Untertor',x:208.4,z:29.6},{n:'Burgtor',x:-90,z:-37},{n:'Rebtor',x:112,z:-46.3}];
 const STREETS=[
- {n:'Hauptstraße',w:7,p:[[380,62],[290,42],[208,30],[167,38],[120,28],[60,20],[-20,15],[-60,11],[-111,-11],[-139,-30],[-167,-67],[-181,-94],[-189,-110.5]]},
- {n:'Hauptstraße',w:6,p:[[-214,-120.5],[-250,-131],[-287,-131],[-340,-136],[-470,-140]]},
- {n:'Burgweg',w:4,p:[[-62,10],[-88,-18],[-90,-37],[-95,-60],[-80,-90],[-100,-120],[-93,-145]],f:1},
- {n:'Badgasse',w:4.5,p:[[-139,-30],[-160,-5],[-155,45],[-135,85],[-115,110],[-100,135]]},
- {n:'Schmiedgasse',w:4.5,p:[[-181,-94],[-175,-125],[-170,-138]]},
- {n:'Rampartgasse',w:4.5,p:[[-115,128],[-56,150],[28,186],[104,212],[150,232]]},
- {n:'Kirchgasse',w:4.5,p:[[17,47],[20,100],[28,186]]},
- {n:'Kommendegasse',w:4.5,p:[[-42,14],[-50,80],[-58,152]]},
- {n:'Riedergasse',w:4.5,p:[[74,45],[64,100],[58,196]]},
- {n:'Klostergasse',w:4.5,p:[[128,30],[115,110],[104,212]]},
- {n:'Woelflingasse',w:4,p:[[64,70],[115,72],[170,82],[198,86]]},
- {n:'Winzergasse',w:4.5,p:[[60,20],[62,-24],[120,-30],[190,-28],[199,28]]},
- {n:'Oberhofgasse',w:4.5,p:[[-250,-131],[-245,-40],[-235,40],[-226,96]]},
- {n:'Gebwillergasse',w:4,p:[[-282,58],[-226,96],[-212,118]]},
- {n:'Uferweg',w:4,p:[[-296,-10],[-245,-20],[-214,-28]]},
- {n:'Rebweg',w:3.5,p:[[112,-29.3],[112,-46.3],[116,-80],[104,-118],[118,-160]],f:1},
- {n:'Pfaffengasse',w:4,p:[[-268,-131],[-279,-60],[-276,20],[-262,80]]},
- {n:'Hintere Gasse',w:3.6,p:[[128,-3],[160,-1],[197,6]]},
- {n:'Spitalgässchen',w:3.6,p:[[118,138],[150,143],[186,152]]},
- {n:'Mühlgasse',w:3.6,p:[[-102,32],[-90,80],[-74,124]]},
- {n:'Kreuzgasse',w:3.6,p:[[-13,46],[-11,100],[-7,168]]},
- {n:'Gerbergässchen',w:3.6,p:[[92,46],[90,120],[86,200]]},
- {n:'Badergässchen',w:3.6,p:[[-148,30],[-110,34],[-62,44]]},
- {n:'Burggasse',w:3.6,p:[[-50,-24],[-88,-27],[-126,-26]]},
+ {n:'Hauptstraße',w:5.2,p:[[380,62],[290,42],[208,30],[167,38],[120,28],[60,20],[-20,15],[-60,11],[-111,-11],[-139,-30],[-167,-67],[-181,-94],[-189,-110.5]]},
+ {n:'Hauptstraße',w:4.6,p:[[-214,-120.5],[-250,-131],[-287,-131],[-340,-136],[-470,-140]]},
+ {n:'Burgweg',w:3,p:[[-62,10],[-88,-18],[-90,-37],[-95,-60],[-80,-90],[-100,-120],[-93,-145]],f:1},
+ {n:'Badgasse',w:3.3,p:[[-139,-30],[-160,-5],[-155,45],[-135,85],[-115,110],[-100,135]]},
+ {n:'Schmiedgasse',w:3.3,p:[[-181,-94],[-175,-125],[-170,-138]]},
+ {n:'Rampartgasse',w:3.3,p:[[-115,128],[-56,150],[28,186],[104,212],[150,232]]},
+ {n:'Kirchgasse',w:3.3,p:[[17,47],[20,100],[28,186]]},
+ {n:'Kommendegasse',w:3.3,p:[[-42,14],[-50,80],[-58,152]]},
+ {n:'Riedergasse',w:3.3,p:[[74,45],[64,100],[58,196]]},
+ {n:'Klostergasse',w:3.3,p:[[128,30],[115,110],[104,212]]},
+ {n:'Woelflingasse',w:3,p:[[64,70],[115,72],[170,82],[198,86]]},
+ {n:'Winzergasse',w:3.3,p:[[60,20],[62,-24],[120,-30],[190,-28],[199,28]]},
+ {n:'Oberhofgasse',w:3.3,p:[[-250,-131],[-245,-40],[-235,40],[-226,96]]},
+ {n:'Gebwillergasse',w:3,p:[[-282,58],[-226,96],[-212,118]]},
+ {n:'Uferweg',w:3,p:[[-296,-10],[-245,-20],[-214,-28]]},
+ {n:'Rebweg',w:2.8,p:[[112,-29.3],[112,-46.3],[116,-80],[104,-118],[118,-160]],f:1},
+ {n:'Pfaffengasse',w:3,p:[[-268,-131],[-279,-60],[-276,20],[-262,80]]},
+ {n:'Hintere Gasse',w:2.7,p:[[128,-3],[160,-1],[197,6]]},
+ {n:'Spitalgässchen',w:2.7,p:[[118,138],[150,143],[186,152]]},
+ {n:'Mühlgasse',w:2.7,p:[[-102,32],[-90,80],[-74,124]]},
+ {n:'Kreuzgasse',w:2.7,p:[[-13,46],[-11,100],[-7,168]]},
+ {n:'Gerbergässchen',w:2.7,p:[[92,46],[90,120],[86,200]]},
+ {n:'Badergässchen',w:2.7,p:[[-148,30],[-110,34],[-62,44]]},
+ {n:'Burggasse',w:2.7,p:[[-50,-24],[-88,-27],[-126,-26]]},
 ];
-const PLAZA=[16,78,10,44];
+for(const s of STREETS){s.p0=s.p;const q=[s.p[0]];let acc=0;const amp=s.f?.4:Math.min(1.1,s.w*.22),ph=s.p[0][0]*.13+s.p[0][1]*.07;
+ for(let i=0;i<s.p.length-1;i++){const A=s.p[i],B=s.p[i+1],L=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.max(1,Math.round(L/7)),nx=-(B[1]-A[1])/L,nz=(B[0]-A[0])/L;
+  for(let k=1;k<=n;k++){const t=k/n,d=acc+L*t;const off=k<n?amp*Math.sin(Math.PI*t)*(Math.sin(d*.09+ph)*.7+Math.sin(d*.23+ph*2)*.3):0;q.push([A[0]+(B[0]-A[0])*t+nx*off,A[1]+(B[1]-A[1])*t+nz*off])}acc+=L}
+ s.p=q}
+const PLAZA=[24,64,8,36];
 const SI=n=>STREETS.findIndex(s=>s.n===n);
 // Haus an einer Gasse: Segment seg, Anteil t, Seite sd (+1/-1), Tiefe d – Front zur Gasse
-function alongS(name,seg,t,sd,d){const s=STREETS[SI(name)],A=s.p[seg],B=s.p[seg+1];const dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,nx=-uz,nz=ux;const off=s.w/2+.6+d/2;return{x:A[0]+dx*t+nx*sd*off,z:A[1]+dz*t+nz*sd*off,a:Math.atan2(-nx*sd,-nz*sd)}}
+function alongS(name,seg,t,sd,d){const s=STREETS[SI(name)],A=s.p0[seg],B=s.p0[seg+1];const dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,nx=-uz,nz=ux;const off=s.w/2+.6+d/2;return{x:A[0]+dx*t+nx*sd*off,z:A[1]+dz*t+nz*sd*off,a:Math.atan2(-nx*sd,-nz*sd)}}
 // Punkt relativ zu einem Gebäude: f nach vorn, s zur Seite
 const rel=(H,f,s,da=0)=>({x:H.x+Math.sin(H.a)*f+Math.cos(H.a)*s,z:H.z+Math.cos(H.a)*f-Math.sin(H.a)*s,a:H.a+da});
 function distSeg(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz;let t=((px-a[0])*dx+(pz-a[1])*dz)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-a[0]-t*dx,pz-a[1]-t*dz)}
@@ -511,7 +515,7 @@ function streetClear(x,z,m=0.3){for(const s of STREETS)for(let i=0;i<s.p.length-
 /* ---------- Leuchten ---------- */
 const GLOWS=[],LAMPPOS=[];
 function glow(x,y,z,s=2.2){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.position.set(x,y,z);sp.scale.set(s,s,1);scene.add(sp);GLOWS.push(sp);return sp}
-function lamp(x,y,z,noPost){if(!noPost)LAMPPOS.push([x,z]);glow(x,y+(noPost?0:3.1),z,2.4)}
+function lamp(x,y,z,noPost){if(!noPost)LAMPPOS.push([x,z]);glow(x,y+(noPost?0:1.75),z,2.2)}
 const PLIGHTS=[];
 function plight(x,y,z,col=0xffa654,int=14,dist=22){const l=new THREE.PointLight(col,int,dist,1.6);l.position.set(x,y,z);scene.add(l);PLIGHTS.push({l,base:int,ph:rnd()*9});return l}
 
@@ -574,7 +578,7 @@ function plaque(info,text,yy=2.75){const {m,front,doorX}=info;const t=ctex(512,1
 
 /* ---------- Viertel (Karte) ---------- */
 const QUARTERS=[
- {id:'markt',n:'Marktplatz & Rathaus',c:'#e0a43a',r:[[16,80,-10,46]],d:'Mitte der Stadt an der Hauptstraße: Handel, Rat und Verwaltung. Kirche, Kornhaus und Gildenstube liegen gleich daneben.'},
+ {id:'markt',n:'Marktplatz & Rathaus',c:'#e0a43a',r:[[22,66,-10,38]],d:'Mitte der Stadt an der Hauptstraße: Handel, Rat und Verwaltung. Kirche, Kornhaus und Gildenstube liegen gleich daneben.'},
  {id:'kirche',n:'Kirchbezirk',c:'#8f6fb8',r:[[-48,16,-16,13]],d:'Die Heilig-Kreuz-Kirche mit dem Kirchplatz: ältester Kern, um den die Stadt gewachsen ist.'},
  {id:'gerber',n:'Gerber & Färber',c:'#7d8f2f',r:[[-185,-108,45,138]],d:'Am Ufer der Weiss, dort wo der Fluss die Stadt verlässt: Sie brauchen viel Wasser, es stinkt, und das Schmutzwasser fließt flussabwärts aus der Stadt hinaus.'},
  {id:'winzer',n:'Winzer & Küfer',c:'#9b2f4a',r:[[58,205,-50,-12]],d:'Am Nordrand unter den Rebhängen, mit Kellern unter den Häusern. Die Küfer für die Fässer wohnen gleich nebenan.'},
@@ -589,16 +593,16 @@ const QFL=QUARTERS.find(q=>q.id==='fluss');
 const quarterAt=(x,z)=>{if(riverDist(x,z)<8||onBridge(x,z))return QFL;const inn=inPoly(x,z,TOWN);return QUARTERS.find(q=>(!q.out)===inn&&q.r.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d))};
 
 /* ---------- Besondere Gebäude ---------- */
-const RES=[[16,80,3,45],[-46,-26,-12,12],[-27,25,-13,10],[-298,-274,-140,-120],[195,216,20,42],[-196,-182,-122,-98],[-226,-210,-132,-108],[-100,-80,-46,-26],[104,120,-52,-38],[-242,-229,-148,-130]];
+const RES=[[24,64,3,37],[-46,-26,-12,12],[-27,25,-13,10],[-298,-274,-140,-120],[195,216,20,42],[-196,-182,-122,-98],[-226,-210,-132,-108],[-100,-80,-46,-26],[104,120,-52,-38],[-242,-229,-148,-130]];
 const resHit=o=>{const c=corners(o);const xs=c.map(p=>p[0]),zs=c.map(p=>p[1]);const x1=Math.min(...xs),x2=Math.max(...xs),z1=Math.min(...zs),z2=Math.max(...zs);return RES.some(([a,b,cc,d])=>x2>a&&x1<b&&z2>cc&&z1<d)};
 const INTER=[];// ansprechbare Dinge
 const SP={};
 {
  // Bäckerei (Ostseite des Marktes)
- SP.baeck=house({x:84,z:32,a:-Math.PI/2,w:8,d:9,fl:2,ci:0,lit:true,gi:0});guildSign(SP.baeck,'brezel');plaque(SP.baeck,'Bäckerei');
+ SP.baeck=house({x:68.8,z:28.5,a:-Math.PI/2,w:8,d:9,fl:2,ci:0,lit:true,gi:0});guildSign(SP.baeck,'brezel');plaque(SP.baeck,'Bäckerei');
  {const p=rel(SP.baeck,6,0);plight(p.x,2.6,p.z,0xffa040,10,16)}
  // Trinkstube der Kaufleute (Südseite des Marktes)
- SP.gilde=house({x:48,z:50,a:Math.PI,w:14,d:8,fl:2,ci:4,lit:true,gi:1});guildSign(SP.gilde,'waage');plaque(SP.gilde,'Stube der Kaufleute');
+ SP.gilde=house({x:44,z:40.3,a:Math.PI,w:14,d:8,fl:2,ci:4,lit:true,gi:1});guildSign(SP.gilde,'waage');plaque(SP.gilde,'Stube der Kaufleute');
  {const p=rel(SP.gilde,5.5,0);plight(p.x,3,p.z,0xffb060,12,18)}
  // Schmiede an der Brücke (Schmiedgasse)
  SP.schm=house({...alongS('Schmiedgasse',0,.5,1,8),w:9,d:8,fl:1,ci:5,lit:true,gi:1});guildSign(SP.schm,'schmiede');plaque(SP.schm,'Schmiede');
@@ -620,7 +624,7 @@ const SP={};
  SP.bad=house({...alongS('Hauptstraße',10,.45,-1,8),w:8,d:8,fl:1,ci:2,lit:true,gi:0});plaque(SP.bad,'Badstube');FORCESMOKE.push(CHIMNEYS.at(-1));
  {const p=rel(SP.bad,5,0);plight(p.x,2.8,p.z,0xffa040,9,14)}
  // Kornhaus (Westseite des Marktes)
- SP.korn=house({x:10,z:36,a:Math.PI/2,w:16,d:10,fl:2,ci:0,lit:false,gi:1,pitch:1.3});plaque(SP.korn,'Kornhaus');
+ SP.korn=house({x:18.7,z:30,a:Math.PI/2,w:16,d:10,fl:2,ci:0,lit:false,gi:1,pitch:1.3});plaque(SP.korn,'Kornhaus');
 }
 /* Rathaus */
 const RH={x:46,z:-2.5,w:18,d:11};
@@ -666,7 +670,7 @@ const CH={cx:0,cz:0,L:32,W:16,H:13,tw:9,th:28};CH.tx=CH.cx-CH.L/2-CH.tw/2+.3;
 }
 /* Brunnen */
 {
- LK='fountain';const x=50,z=28;addGeo('stone',new THREE.CylinderGeometry(3,3.2,.95,8),mtx(x,.48,z));
+ LK='fountain';const x=41,z=27;addGeo('stone',new THREE.CylinderGeometry(3,3.2,.95,8),mtx(x,.48,z));
  const ice=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,.1,8),MAT.ice);ice.position.set(x,.9,z);scene.add(ice);
  addGeo('stone',new THREE.CylinderGeometry(.35,.45,3.4,10),mtx(x,1.7,z));LK='';(PROCL.fountain??=[]).push(ice);
  CIRC.push({x,z,r:3.2});SP.brunnen={x,z};
@@ -718,19 +722,20 @@ function validHouse(o,jet=0){
 const ROWH=[];
 {
  const GW=[5,6,6,7,7,7,8,8,8,9,9,10],TW=[8,10,10,12,12,14];
- for(const s of STREETS){if(s.f)continue;for(let i=0;i<s.p.length-1;i++){
-  const A=s.p[i],Bp=s.p[i+1];const dx=Bp[0]-A[0],dz=Bp[1]-A[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,nx=-uz,nz=ux;
+ for(const s of STREETS){if(s.f)continue;const Pp=s.p,Ls=[0];for(let i=1;i<Pp.length;i++)Ls.push(Ls[i-1]+Math.hypot(Pp[i][0]-Pp[i-1][0],Pp[i][1]-Pp[i-1][1]));const len=Ls.at(-1);
+  const at=u=>{u=Math.max(0,Math.min(len,u));let i=1;while(i<Ls.length-1&&Ls[i]<u)i++;const A=Pp[i-1],B=Pp[i],f=(u-Ls[i-1])/(Ls[i]-Ls[i-1]||1);return[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]};
   for(const sd of[1,-1]){let t=.2,guard=0;
-   while(t<len-3.5&&guard++<500){
-    const tr=rnd()<.2;const W0=pick(tr?TW:GW);const ws=(tr?TW:[5,6,7,8,9,10]).filter(w=>w<=W0).reverse();const fl=tr?(rnd()<.5?1:2):(rnd()<.2?1:rnd()<.72?2:3);
+   while(t<len-3.5&&guard++<2000){
+    const tr=rnd()<.2;const W0=pick(tr?TW:GW);const ws=(tr?TW:[5,6,7,8,9,10]).filter(w=>w<=W0).reverse();const fl=tr?(rnd()<.35?1:2):(rnd()<.1?1:rnd()<.58?2:3);
     let ok=null;
-    for(const w of ws){if(t+w>len+.3)continue;for(const k of[1.15,1,.88,.76]){const d=(tr?10:11)*k;const off=s.w/2+.12+d/2,al=t+w/2;
-      const o={x:A[0]+ux*al+nx*sd*off,z:A[1]+uz*al+nz*sd*off,a:Math.atan2(-nx*sd,-nz*sd),hx:w/2-.02,hz:d/2};
+    for(const w of ws){if(t+w>len+.3)continue;const A=at(t),Bp=at(t+w);const dx=Bp[0]-A[0],dz=Bp[1]-A[1],cl=Math.hypot(dx,dz)||1,ux=dx/cl,uz=dz/cl,nx=-uz,nz=ux;
+     const jo=R(0,.45),ja=R(-.03,.03);for(const k of[1.15,1,.88,.76]){const d=(tr?10:11)*k;const off=s.w/2+.08+jo+d/2;
+      const o={x:(A[0]+Bp[0])/2+nx*sd*off,z:(A[1]+Bp[1])/2+nz*sd*off,a:Math.atan2(-nx*sd,-nz*sd)+ja,hx:w/2-.02,hz:d/2};
       if(validHouse(o,fl*.2)){ok={o,w,d};break}}if(ok)break}
     if(ok){const{o,w,d}=ok;const q=quarterAt(o.x,o.z);let pk=tr?`t_${w}_${fl}`:`g_${w}_${fl}`;const r=rnd();if(!tr){if(r<.22&&fl>=2&&w>=6)pk+='b';else if(r>.8&&fl<=2&&w>=7)pk+='c'}
      const hh=house({x:o.x,z:o.z,a:o.a,w,d,fl,q:q&&q.id,pk,yS:R(.96,1.05)});ROWH.push({...o,w,d,fl,pk,q:q&&q.id,sd});
-     t+=w+.04}else t+=.7}
-  }}}
+     t+=w+.04}else t+=.6}
+  }}
  // Hinterhäuser und Scheunen in den Höfen
  for(const h of ROWH.slice()){if(rnd()<.15)continue;const big=h.w>=8&&rnd()<.6;const w2=big?9:6;const d2=7;
   for(const yard of[R(2.5,4),2]){const off=h.d/2+yard+d2/2;const o={x:h.x-Math.sin(h.a)*off,z:h.z-Math.cos(h.a)*off,a:h.a,hx:w2/2-.02,hz:d2/2};
@@ -755,7 +760,7 @@ const WALLLAMPS=[];
   else if(r<.38){PL(pick(['crate_A_big','crate_B_small','sack']),p.x,p.z,h.a+rnd()*.4,4.5);CIRC.push({x:p.x,z:p.z,r:.45})}
   else if(r<.41){PL('wheelbarrow',p.x,p.z,h.a+Math.PI/2+rnd()*.3,4.5);CIRC.push({x:p.x,z:p.z,r:.6})}
   else if(r<.44){PL('bucket_water',p.x,p.z,0,6)}
-  if(rnd()<.12){const q=front(h,h.d/2+.25,doorX+.95);WALLLAMPS.push({x:q.x,y:2.7,z:q.z,a:h.a})}
+  if(rnd()<.22){const q=front(h,h.d/2+.25,doorX+.95);WALLLAMPS.push({x:q.x,y:2.7,z:q.z,a:h.a})}
  }
  // Schneewehe: halber liegender Zylinder
  const dg=new THREE.CylinderGeometry(1,1,1,10,1,false,0,Math.PI);dg.rotateZ(Math.PI/2);dg.rotateY(Math.PI/2);{const u=dg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*3,u.getY(i)*1.5)}
@@ -782,7 +787,7 @@ const WALLLAMPS=[];
 const LPOOL={c:[],l:[],t:0};
 function buildLightPool(){
  for(const H of HDEF){if(!H.lit||H.back||H.fl===0)continue;const f=H.d/2+1.1;for(const s of[-H.w*.22,H.w*.25]){const p=rel(H,f,s);LPOOL.c.push({x:p.x,y:1.9,z:p.z,i:5.5,d:10,c:0xffa24a})}}
- for(const[x,z]of LAMPPOS)LPOOL.c.push({x,y:3,z,i:9,d:15,c:0xffa654});
+ for(const[x,z]of LAMPPOS)LPOOL.c.push({x,y:1.9,z,i:9,d:14,c:0xff9a44});
  for(const w of WALLLAMPS)if(w.p)LPOOL.c.push({x:w.p.x,y:2.6,z:w.p.z,i:7,d:12,c:0xffa04a});
  const n=QS.hi?12:6;for(let k=0;k<n;k++){const l=new THREE.PointLight(0xffa24a,0,10,1.6);scene.add(l);LPOOL.l.push({l,tgt:0,cand:null})}
 }
@@ -802,10 +807,10 @@ for(const k in BUCK){const g=mergeGeometries(BUCK[k],false);if(!g){console.warn(
 /* ---------- Straßenlaternen ---------- */
 {
  for(const s of STREETS){if(s.f)continue;for(let i=0;i<s.p.length-1;i++){const a=s.p[i],b=s.p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L;
-  for(let t=8;t<L-4;t+=19){const sd=(Math.floor(t/19)%2)?1:-1;const x=a[0]+(b[0]-a[0])*t/L+nx*sd*(s.w/2+.25),z=a[1]+(b[1]-a[1])*t/L+nz*sd*(s.w/2+.25);if(!inWalls(x,z))continue;if(riverDist(x,z)<7)continue;lamp(x,0,z)}}}
- [[-280,-126],[-280,-136],[200,24],[200,36],[18,8],[18,42],[77,8],[77,42],[-186,-104],[-186,-117],[-216,-113],[-216,-128],[-84,-31],[-95,-31]].forEach(([x,z])=>lamp(x,0,z));
- const post=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.09,3,6),MAT.iron,LAMPPOS.length);
- const box=new THREE.InstancedMesh(new THREE.BoxGeometry(.24,.34,.24),lam({color:0x332211,emissive:0xff9a3a,emissiveIntensity:.9}),LAMPPOS.length);
+  }}
+ [[-280,-126],[-280,-136],[200,24],[200,36],[25,9],[62,9],[25,35],[62,35],[-186,-104],[-186,-117],[-216,-113],[-216,-128],[-84,-31],[-95,-31]].forEach(([x,z])=>lamp(x,0,z));
+ const post=new THREE.InstancedMesh(new THREE.CylinderGeometry(.035,.05,1.5,5),MAT.iron,LAMPPOS.length);
+ const box=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.13,.26,8,1,true),lam({color:0x2a2018,emissive:0xff8a2a,emissiveIntensity:1.1,side:THREE.DoubleSide}),LAMPPOS.length);
  LAMPPOS.forEach(([x,z],i)=>{const y=floorH(x,z);post.setMatrixAt(i,mtx(x,y+1.5,z));box.setMatrixAt(i,mtx(x,y+3.1,z));CIRC.push({x,z,r:.2})});
  scene.add(post,box);buildLightPool();
  plight(32,3.5,24,0xffb060,12,22);plight(64,3.5,24,0xffb060,12,22);plight(-280,3.5,-131,0xffa050,10,18);
@@ -820,11 +825,11 @@ function stall(x,z,a){const m=mtx(x,0,z,a);const g=new THREE.Group();
  g.applyMatrix4(m);scene.add(g);addBox(x,z,a,1.45,.65);
  PL('crate_A_big',x+Math.cos(a)*1.9,z-Math.sin(a)*1.9,a,4.5);PL('sack',x-Math.cos(a)*1.9+Math.sin(a)*.3,z+Math.sin(a)*1.9,a+.4,5);PL('barrel',x-Math.cos(a)*2.1-Math.sin(a)*.9,z+Math.sin(a)*2.1-Math.cos(a)*.9,0,5);
 }
-stall(30,26,Math.PI/2);stall(30,36,Math.PI/2);stall(40,40,0);stall(62,38,-.15);stall(70,26,-Math.PI/2);
+stall(30,27,Math.PI/2);stall(30,33,Math.PI/2);stall(34,11,0);stall(56,11,-.1);stall(51,33,.15);
 // Requisiten
 {const W1=SP.win1,K=SP.kuef;[[5.6,-3],[5.4,-2],[5.9,3.6],[5.6,4.6]].forEach(([f,s])=>{const p=rel(K,f,s);PL('barrel',p.x,p.z,rnd()*6,5)});{const p=rel(W1,5.4,3.4);PL('barrel',p.x,p.z,1,5)}
  {const p=rel(K,5.5,-4.2);PL('resource_lumber',p.x,p.z,K.a+.2,3.5)}{const p=rel(SP.schm,5,-3.5);PL('wheelbarrow',p.x,p.z,1,4.5)}
- PL('crate_B_small',46,26,0,4.5);{const b=SP.baeck;[[5.5,3.2],[5.6,2.4]].forEach(([f,s],i)=>{const p=rel(b,f,s);PL('sack',p.x,p.z,i,5)})}
+ PL('crate_B_small',36,24,0,4.5);{const b=SP.baeck;[[5.5,3.2],[5.6,2.4]].forEach(([f,s],i)=>{const p=rel(b,f,s);PL('sack',p.x,p.z,i,5)})}
  {const p=rel(SP.gilde,5.2,4.5);PL('pallet',p.x,p.z,0,5)}{const p=rel(SP.gilde,5.4,-5.6);PL('crate_A_big',p.x,p.z,.3,4.5)}
  [[6.4,-5],[6.6,-4],[6.4,4.5],[6.7,5.4]].forEach(([f,s])=>{const p=rel(SP.korn,f,s);PL('sack',p.x,p.z,rnd()*6,5)});{const p=rel(SP.korn,6.4,-7.2);PL('wheelbarrow',p.x,p.z,.4,4.5)}{const p=rel(SP.korn,6.6,6.6);PL('crate_A_big',p.x,p.z,.2,4.5)}
  {const p=rel(SP.bad,4.6,3.3);PL('bucket_water',p.x,p.z,0,6)}{const p=rel(SP.bad,4.7,-3.6);PL('resource_lumber',p.x,p.z,SP.bad.a,3.5)}
@@ -902,7 +907,7 @@ function spawnWalkers(){
  PATHS.forEach((pts,i)=>{const C=cloneChar(ad[i%ad.length]);if(!C)return;const g=C.root;scene.add(g);const[clip,prop]=CARRY[(i*3+1)%CARRY.length];
   const L=[0];for(let k=1;k<pts.length;k++)L.push(L[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));const v=R(1.05,1.4);
   play(C,clip,0);C.A[clip].timeScale=v/(clip==='walk'||clip==='bucket'?1.33:1.25);C.A[clip].time=rnd();
-  LIFE.walkers.push({g,C,clip,prop,pm:prop?propMesh(prop):null,pts,L,tot:L.at(-1),s:rnd()*L.at(-1),dir:rnd()<.5?1:-1,v,off:R(1,1.6),wait:0,ph:rnd()*6})})}
+  LIFE.walkers.push({g,C,clip,prop,pm:prop?propMesh(prop):null,pts,L,tot:L.at(-1),s:rnd()*L.at(-1),dir:rnd()<.5?1:-1,v,off:R(.25,.7),wait:0,ph:rnd()*6})})}
 function pathAt(w){const s=Math.max(0,Math.min(w.tot,w.s));let k=1;while(k<w.L.length-1&&w.L[k]<s)k++;const a=w.pts[k-1],b=w.pts[k],t=(s-w.L[k-1])/(w.L[k]-w.L[k-1]);const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);return{x:a[0]+dx*t,z:a[1]+dz*t,ux:dx/l,uz:dz/l}}
 function lifeUpdate(dt,T){
  for(const w of LIFE.walkers){const p0=pathAt(w);const hx=p0.x+(-p0.uz*w.dir)*w.off-P.x,hz=p0.z+(p0.ux*w.dir)*w.off-P.z;const block=Math.hypot(hx,hz)<1.3;
@@ -924,7 +929,7 @@ function lifeUpdate(dt,T){
 
 /* ---------- Pranger ---------- */
 {
- const x=64,z=30;const pm=lam({color:0x9a9288});[[new THREE.CylinderGeometry(1.1,1.2,.35,8),.18],[new THREE.CylinderGeometry(.85,.9,.3,8),.5],[new THREE.CylinderGeometry(.24,.3,3.2,8),2.2],[new THREE.ConeGeometry(.4,.5,8),4.05]].forEach(([g,y])=>{const m=new THREE.Mesh(g,pm);m.position.set(x,y,z);scene.add(m)});
+ const x=58,z=30;const pm=lam({color:0x9a9288});[[new THREE.CylinderGeometry(1.1,1.2,.35,8),.18],[new THREE.CylinderGeometry(.85,.9,.3,8),.5],[new THREE.CylinderGeometry(.24,.3,3.2,8),2.2],[new THREE.ConeGeometry(.4,.5,8),4.05]].forEach(([g,y])=>{const m=new THREE.Mesh(g,pm);m.position.set(x,y,z);scene.add(m)});
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.2,.04,6,14),MAT.iron);ring.position.set(x,1.75,z+.28);scene.add(ring);
  const ch=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.5,4),MAT.iron);ch.position.set(x,1.95,z+.25);scene.add(ch);
  CIRC.push({x,z,r:1.1});SP.pranger={x,z};
@@ -986,7 +991,7 @@ const NPCS=[
   t:[['Warum backst du hier am Markt?','Brot braucht jeder, jeden Tag. Am Markt kommen die meisten Leute vorbei. Mein Ofen ist gemauert, trotzdem passe ich gut auf das Feuer auf.'],
      ['Was macht deine Zunft?','Die Bäckerzunft achtet darauf, dass jedes Brot das richtige Gewicht hat. Ist ein Brot zu leicht, gibt es Strafe. Dafür schützt uns die Zunft vor fremder Konkurrenz: In der Stadt darf nur backen, wer in der Zunft ist.'],
      ['Wie wird man Bäcker?','Zuerst bist du einige Jahre Lehrling bei einem Meister. Dann wirst du Geselle, und viele wandern durch andere Städte, um dazuzulernen. Wer genug kann und Geld hat, legt ein Meisterstück vor und darf eine eigene Backstube führen.']]},
- {id:'markt',name:'Gret',role:'Marktfrau',x:28.3,z:26,a:Math.PI/2,L:{robe:'#6b3a4a',tunic:'#8a5a3a',apron:'#e8e0cc',hat:'kerchief'},
+ {id:'markt',name:'Gret',role:'Marktfrau',x:28.3,z:27,a:Math.PI/2,L:{robe:'#6b3a4a',tunic:'#8a5a3a',apron:'#e8e0cc',hat:'kerchief'},
   hi:'Äpfel, Nüsse, Sauerkraut! Komm näher, junger Mensch.',
   t:[['Warum liegt der Markt hier in der Mitte?','Hier treffen sich die Wege: die Straße durchs Tal, der Weg von der Brücke und der Weg hinauf zur Burg. Wer in die Stadt kommt, landet früher oder später hier. Rathaus und Kirche sind gleich nebenan.'],
      ['Darf hier jeder verkaufen?','Nur an Markttagen und nach den Regeln des Rates. Ein Marktaufseher prüft Maße und Gewichte. Wer betrügt, zahlt Strafe. Fremde Händler müssen eine Gebühr zahlen.'],
@@ -1050,7 +1055,7 @@ const NPCS=[
   t:[['Wie wohnt ihr?','Unten im Haus ist die Werkstatt meines Mannes, er ist Schuster. Oben wohnen wir mit den Kindern, dem Gesellen und der Magd. Wohnen und arbeiten – alles unter einem Dach.'],
      ['Was heißt es, Bürger zu sein?','Mein Mann hat das Bürgerrecht. Dafür zahlt er Steuern, hält Wache auf der Mauer und muss beim Löschen helfen, wenn es brennt. Dafür darf er ein Handwerk treiben und steht unter dem Schutz der Stadt.'],
      ['Woher bekommt ihr euer Wasser?','Trinkwasser holen wir am Brunnen. Das Flusswasser nehmen wir höchstens zum Putzen – flussabwärts von den Gerbern würde ich es nicht einmal dafür nehmen!']]},
- {id:'kind',name:'Lene',role:'Tochter des Bäckers',x:46.3,z:32.4,a:Math.PI*.8,L:{robe:'#7a3a4a',tunic:'#a05a4a',hat:'kerchief',hc:'#e8c070'},kid:true,
+ {id:'kind',name:'Lene',role:'Tochter des Bäckers',x:37.6,z:30.6,a:Math.PI*.8,L:{robe:'#7a3a4a',tunic:'#a05a4a',hat:'kerchief',hc:'#e8c070'},kid:true,
   hi:'Psst! Ich soll eigentlich Wasser holen.',
   t:[['Gehst du zur Schule?','Nein. Ich helfe meinem Vater in der Backstube und meiner Mutter im Haus. Mein Bruder lernt ein wenig lesen und rechnen, weil er später die Bäckerei übernehmen soll.'],
      ['Was spielt ihr im Winter?','Wir schlittern auf dem Eis am Brunnen und machen Schneeballschlachten. Aber nur, wenn die Arbeit getan ist!'],
@@ -1229,10 +1234,11 @@ async function loadKK(){
  }catch(e){console.warn('KayKit',e)}
  // Bäume
  const T={tree_single_A:[],tree_single_B:[],trees_B_medium:[]};
- const vine=(x,z)=>x>-48&&x<232&&z<-48&&z>-215;
- for(let i=0,c=0;i<6000&&c<520;i++){const x=R(-470,430),z=R(-330,340);
+ const vine=(x,z)=>x>-12&&x<232&&z<-48&&z>-215;
+ const castleHill=(x,z)=>x>-160&&x<-12&&z<-58&&z>-240;
+ for(let i=0,c=0;i<9000&&c<700;i++){const castle=i%3===0;const x=castle?R(-160,-12):R(-470,430),z=castle?R(-240,-58):R(-330,340);
   if(inPoly(x,z,TOWN)||wallDist(x,z)<12)continue;if(vine(x,z))continue;if(riverDist(x,z)<10)continue;if(Math.hypot(x-CASTLE.x,z-CASTLE.z)<28)continue;if(!streetClear(x,z,3))continue;
-  if(x>230&&z>-60&&z<300&&rnd()<.75)continue;
+  if(x>230&&z>-60&&z<300&&rnd()<.75)continue;if(!castleHill(x,z)&&rnd()<.35)continue;
   const k=pick(['tree_single_A','tree_single_B','trees_B_medium','tree_single_A']);T[k].push([x,groundH(x,z)-.2,z,rnd()*6,k==='trees_B_medium'?R(4.5,6):R(5.5,8)]);c++}
  // eigene Fichten/Tannen statt Comic-Bäumen
  const spruce=(seed,slim)=>{const r=(()=>{let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647})();const parts=[];
@@ -1249,9 +1255,12 @@ async function loadKK(){
 }
 /* Reben */
 {
- const P=[];for(let z=-54;z>-205;z-=3.2)for(let x=-44;x<228;x+=2.3){if(Math.hypot(x-CASTLE.x,z-CASTLE.z)<34)continue;if(inPoly(x,z,TOWN)||wallDist(x,z)<6)continue;if(!streetClear(x,z,1.2))continue;if(rnd()<.08)continue;P.push([x,groundH(x,z),z])}
- const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(.05,.06,1.5,5),MAT.wood,P.length);P.forEach(([x,y,z],i)=>im.setMatrixAt(i,mtx(x,y+.6,z)));scene.add(im);
- const vm=new THREE.InstancedMesh(new THREE.BoxGeometry(2.1,.5,.3),lam({color:0x4a3a2e}),P.length);P.forEach(([x,y,z],i)=>vm.setMatrixAt(i,mtx(x+1.1,y+.75,z)));scene.add(vm);
+ const P=[];for(let z=-54;z>-205;z-=3.2)for(let x=-10;x<228;x+=2.3){if(Math.hypot(x-CASTLE.x,z-CASTLE.z)<34)continue;if(inPoly(x,z,TOWN)||wallDist(x,z)<6)continue;if(!streetClear(x,z,1.2))continue;if(rnd()<.08)continue;P.push([x,groundH(x,z),z])}
+ // Rebstock im Winter: knorriger Stamm, Kordonarme am Draht, Pfahl – sehr sparsam an Dreiecken
+ const cyl=(r1,r2,h,x,y,z,rx,rz,col)=>{const g=new THREE.CylinderGeometry(r1,r2,h,3,1,true);g.rotateZ(rz);g.rotateX(rx);g.translate(x,y,z);const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++)c.set(col,i*3);g.setAttribute('color',new THREE.BufferAttribute(c,3));g.deleteAttribute('uv');return g};
+ const vg=mergeGeometries([cyl(.028,.04,.8,0,.4,0,.06,.05,[.2,.14,.1]),cyl(.016,.022,1.05,-.5,.83,0,0,Math.PI/2-.12,[.24,.17,.12]),cyl(.016,.022,1.05,.5,.83,0,0,-Math.PI/2+.12,[.24,.17,.12]),
+  cyl(.022,.026,1.4,1.15,.7,.04,0,0,[.33,.26,.18]),cyl(.005,.005,2.3,0,1.12,.04,0,Math.PI/2,[.15,.15,.16]),cyl(.03,.03,1.0,0,.91,0,0,Math.PI/2,[.85,.88,.94])]);
+ const im=new THREE.InstancedMesh(vg,new THREE.MeshLambertMaterial({vertexColors:true}),P.length);P.forEach(([x,y,z],i)=>im.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(x,y-.05,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),(rnd()-.5)*.12),new THREE.Vector3(1,.85+rnd()*.3,1))));scene.add(im);
 }
 
 /* ---------- Detaillierte Häuser (Blender) ---------- */
@@ -1371,7 +1380,7 @@ function spawnPeople(){
  const A1=add('k_junge',...k1,ang(k1,k2),'throw',0),A2=add('k_junge2',...k2,ang(k2,k1),'throw',.5),A3=add('k_maedchen',-33.5,-6,ang([-33.5,-6],k1),'throw',.25);
  if(A1)KIDS.push({C:A1,tgt:k2});if(A2)KIDS.push({C:A2,tgt:k1});if(A3)KIDS.push({C:A3,tgt:k1});
  // Gespräche
- for(const[i1,i2,x,z,a]of[['p_frau','p_alte',57,8.5,.7],['p_bauer','p_buerger',-244.5,-58,-.4],['p_magd','p_knecht',20.5,82,2.2],['p_moench','p_alte',-29,18,1.2]]){
+ for(const[i1,i2,x,z,a]of[['p_frau','p_alte',47,10,.7],['p_bauer','p_buerger',-244.5,-58,-.4],['p_magd','p_knecht',20.5,82,2.2],['p_moench','p_alte',-29,18,1.2]]){
   const dx=Math.sin(a)*.65,dz=Math.cos(a)*.65;const a1=add(i1,x-dx,z-dz,a,'chat',Math.random()),a2=add(i2,x+dx,z+dz,a+Math.PI,'talk',Math.random());if(a1)GROUPS.push(a1);if(a2)GROUPS.push(a2)}
 }
 const SBG=new THREE.SphereGeometry(.06,8,6);
