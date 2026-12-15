@@ -80,6 +80,7 @@ class Rig:
             for t in ti:
                 uv.data[k].uv = self.base['VT'][t] if t >= 0 else (0, 0); k += 1
         o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+        o['wsrc'] = gname
         smooth(o); me.materials.append(m)
         if offset: inflate(o, offset)
         return o
@@ -120,7 +121,7 @@ def paint(o, fn, name='Col'):
 
 def make_character(L, bake=True):
     random.seed(L.get('seed', 1))
-    R = Rig(L); P = R.P; J = R.J
+    R = Rig(L); P = R.P; J = R.J; make_character.R = R
     objs = []
     skin = mat('skin_' + L.get('skin', '#d6a07e'), hexcol(L.get('skin', '#d6a07e')), .55)
     neckZ = J['joint-neck'][2]
@@ -365,4 +366,42 @@ def export(o, path, ratio=.45):
         add_mod(o, 'DECIMATE', ratio=ratio, use_collapse_triangulate=True); apply_all(o)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_vertex_color='ACTIVE', export_normals=True, export_texcoords=False, export_materials='EXPORT', export_yup=True, export_apply=True)
+    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+def one_material(o):
+    """Grundfarben der Teile in die Vertexfarben backen, ein Material für die ganze Figur."""
+    me = o.data; col = me.color_attributes['Col']
+    base = []
+    for m in me.materials:
+        try:
+            nt = m.node_tree; b = nt.nodes['Principled BSDF']; mix = [n for n in nt.nodes if n.type == 'MIX']
+            c = mix[0].inputs['A'].default_value if mix else b.inputs['Base Color'].default_value
+            base.append(tuple(c)[:3])
+        except Exception: base.append((1, 1, 1))
+    for poly in me.polygons:
+        bc = base[poly.material_index] if poly.material_index < len(base) else (1, 1, 1)
+        for li in poly.loop_indices:
+            c = col.data[li].color; col.data[li].color = (c[0] * bc[0], c[1] * bc[1], c[2] * bc[2], 1)
+    for poly in me.polygons: poly.material_index = 0
+    me.materials.clear()
+    m = bpy.data.materials.new('char'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = .8
+    vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'; nt.links.new(vc.outputs['Color'], b.inputs['Base Color'])
+    me.materials.append(m)
+
+def export_rigged(objs, R, name, path, ratio=.45, kid=False, clips=None, samples=12):
+    import rig
+    for o in objs:
+        if o.modifiers: apply_all(o)
+    rig.assign_weights(objs, R)
+    o = finish(objs, name, bake=True, samples=samples)
+    one_material(o)
+    if ratio < 1:
+        add_mod(o, 'DECIMATE', ratio=ratio, use_collapse_triangulate=True); apply_all(o)
+    arm = rig.build_armature(R, name + '_rig')
+    o.parent = arm; md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
+    rig.make_actions(arm, clips, kid=kid)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active = arm
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_vertex_color='ACTIVE', export_normals=True, export_texcoords=False, export_materials='EXPORT',
+        export_yup=True, export_apply=False, export_skins=True, export_animations=True, export_animation_mode='ACTIONS', export_force_sampling=True, export_frame_step=1, export_optimize_animation_size=True, export_def_bones=False)
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
