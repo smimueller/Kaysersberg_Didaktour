@@ -222,7 +222,7 @@ const BRG={a:[-189,-110.5],b:[-222,-123]};BRG.len=Math.hypot(BRG.b[0]-BRG.a[0],B
 const brT=(x,z)=>{const dx=BRG.b[0]-BRG.a[0],dz=BRG.b[1]-BRG.a[1];return((x-BRG.a[0])*dx+(z-BRG.a[1])*dz)/(BRG.len**2)};
 const onBridge=(x,z)=>{const t=brT(x,z);return t>-.02&&t<1.02&&segDist(x,z,BRG.a,BRG.b)<2.5};
 const bridgeY=t=>0.35+0.9*(1-(2*t-1)**2);
-const floorH=(x,z)=>onBridge(x,z)?Math.max(groundH(x,z),bridgeY(Math.max(0,Math.min(1,brT(x,z))))):groundH(x,z);
+const floorH=(x,z)=>x>1500?0:onBridge(x,z)?Math.max(groundH(x,z),bridgeY(Math.max(0,Math.min(1,brT(x,z))))):groundH(x,z);
 
 /* ---------- Renderer ---------- */
 const canvas=$('c');
@@ -1529,7 +1529,7 @@ function frame(){
  const pr=$('prompt');if(st.target){pr.hidden=false;const k=st.target.kind;pr.innerHTML=(isTouch?'':'<b>E</b> · ')+(k==='npc'?`Mit ${st.target.name} sprechen`:k==='door'?`Eintreten: ${st.target.name}`:k==='exit'?'Hinausgehen':k==='item'?`Ansehen: ${st.target.name}`:`Tafel lesen: ${st.target.name}`);if(isTouch)$('bTalk').textContent={npc:'Sprechen',door:'Eintreten',exit:'Hinaus',item:'Ansehen',sign:'Lesen'}[k]}else pr.hidden=true;
  if(isTouch)$('bTalk').hidden=!st.target;
  // NPCs
- for(const n of NPCS){const g=n.obj;if(!st.inside){const dd=Math.abs(n.x-P.x)+Math.abs(n.z-P.z);g.visible=dd<110}let ta=n.base+.35*Math.sin(T*.11+n.x)*Math.max(0,Math.sin(T*.047+n.z));const dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(n.talking||d<4.5)ta=Math.atan2(dx,dz);let da=((ta-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=da*Math.min(1,dt*4);g.scale.y=(n.kid?.72:1)*(1+Math.sin(T*1.6+n.x)*.008)}
+ for(const n of NPCS){const g=n.obj;{const dd=Math.abs(n.x-P.x)+Math.abs(n.z-P.z);g.visible=dd<110}let ta=n.base+.35*Math.sin(T*.11+n.x)*Math.max(0,Math.sin(T*.047+n.z));const dx=P.x-n.x,dz=P.z-n.z,d=Math.hypot(dx,dz);if(n.talking||d<4.5)ta=Math.atan2(dx,dz);let da=((ta-g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;g.rotation.y+=da*Math.min(1,dt*4);g.scale.y=(n.kid?.72:1)*(1+Math.sin(T*1.6+n.x)*.008)}
  // Namen
  for(const{el,n}of LABELS){const d=Math.hypot(n.x-P.x,n.z-P.z);if(d>14||st.panel==='map'){el.hidden=true;continue}tmpV.set(n.x,n.obj.position.y+(n.h||2.1)+.28,n.z).project(camera);if(tmpV.z>1){el.hidden=true;continue}el.hidden=false;el.style.left=(tmpV.x*.5+.5)*innerWidth+'px';el.style.top=(-tmpV.y*.5+.5)*innerHeight+'px';el.style.opacity=Math.min(1,(14-d)/4)}
  // Schnee
@@ -1568,7 +1568,7 @@ camera.position.set(P.x,P.y,P.z);
  await loadTextures(matchMedia('(pointer:coarse)').matches);await loadKK();await loadNPCs();spawnWalkers();await loadHouses();await loadLandmarks();applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();{const sv=loadSave();if(sv&&sv.t){const b=$('goOn');b.hidden=false;b.disabled=false;b.textContent=`Fortsetzen (${sv.t.length}/${TASKS.length} Aufträge)`;b.onclick=()=>{b.dataset.use='1';$('go').onclick()};$('go').textContent='Neu beginnen'}}
 })();
 requestAnimationFrame(frame);
-if(location.hash==='#dev')window.__k={P,st,applyQuality,DETAIL,HDEF,WALLS,TOWERS,GATES,PROCL,CH,RH,CHP,BRG,TOWN,RV,CASTLE,HOUSES,INTER,openMap,drawMap,QUARTERS,groundH,riverDist,scene,renderer,HCH,BOX,CIRC,NPCS,onBridge,quarterAt,inPoly,corners,obbHit,AU,auInit,auUpdate,LIFE,STREETS,SP,PLAZA,TASKS,TOWERS};
+if(location.hash==='#dev')window.__k={P,st,applyQuality,DETAIL,HDEF,WALLS,TOWERS,GATES,PROCL,CH,RH,CHP,BRG,TOWN,RV,CASTLE,HOUSES,INTER,openMap,drawMap,QUARTERS,groundH,riverDist,scene,renderer,HCH,BOX,CIRC,NPCS,onBridge,enterRoom,ROOMS,quarterAt,inPoly,corners,obbHit,AU,auInit,auUpdate,LIFE,STREETS,SP,PLAZA,TASKS,TOWERS};
 $('snd').onclick=e=>{e.stopPropagation();auToggle()};
 $('go').onclick=()=>{const sv=$('goOn').dataset.use==='1'?loadSave():null;if(sv)applySave(sv);st.t0=performance.now();if(AU.on)auInit();$('snd').hidden=false;$('snd').textContent=AU.on?'Ton: an':'Ton: aus';$('start').hidden=true;st.started=true;['hud','mini','where'].forEach(i=>$(i).hidden=false);if(isTouch)$('touch').hidden=false;else $('help').hidden=false;hud();lock();updHint();setTimeout(()=>toast('Willkommen vor dem Obertor','Dein Auftragsbuch'+(isTouch?' (Aufträge)':' (B)')+' sagt dir, was du herausfinden sollst. Die Tafel rechts erklärt den Anfang.'),600)};
 }

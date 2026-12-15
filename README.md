@@ -13,7 +13,8 @@ Begleitmaterial: `begleitbogen.html` (Arbeitsblatt, 3 Seiten, druckbar) und `leh
 ## Aufbau
 - `index.html` – die Simulation (Three.js 0.170 in `lib/`)
 - `assets/npc/*.glb` – 22 Figuren, in Blender erzeugt
-- `assets/houses/*.glb` – 27 Fachwerkhaus-Varianten (mit Erker, Hoftor, farbigen Läden; Qualität „Hoch“), in Blender erzeugt
+- `assets/houses/*.glb` – 49 Hausmodelle (Giebel- und Traufhäuser, Erker, Hoftore, Gauben, Scheunen), in Blender erzeugt, als Zeilen gesetzt
+- `assets/tex/` – Materialtexturen (Putz, Fachwerk, Sandstein, Biberschwanz, Butzenscheiben, Pflaster, Schnee …) mit Normal- und Rauheitskarten, erzeugt mit `tools/textures.py`
 - `assets/landmarks/*.glb` – Kirche, Rathaus, Brücke, Stadtmauer mit Türmen und Toren, Burg, Kapelle und die vier Innenräume (Qualität „Hoch“)
 - `assets/kaykit.*` – Requisiten und Bäume
 - `tools/` – Python-Skripte, mit denen Figuren (`export_one.py`, `mhchar.py`) Häuser (`houses.py`) und Bauwerke (`landmarks.py`, Grundriss aus `walls.json`) in Blender (bpy) erzeugt werden; `gen_sheets.py` erzeugt die Begleitseiten aus `plan.json`
