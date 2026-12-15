@@ -68,7 +68,9 @@ def assign_weights(objs, R):
             for b, w in wt[i].items(): o.vertex_groups[b].add([v.index], w, 'REPLACE')
 
 # ---------------- Animationen ----------------
-FPS = 24
+# Konvention: +X am Oberarm/Oberschenkel = nach vorn heben; Unterarm-X = absolute Ellenbogenbeugung (0 = gestreckt),
+# die Beugung des Ruhe-Skeletts (MakeHuman: ca. 60°) wird in make_actions abgezogen. Oberarm-Z: rechts negativ = abspreizen.
+FPS = 30
 def ease(x): x = max(0, min(1, x)); return x * x * (3 - 2 * x)
 def seg(t, pts):
     """stückweise geglättete Interpolation: pts=[(t,v),...]"""
@@ -82,61 +84,77 @@ def legs_walk(p, amp=1.0):
     d = {}
     for s, ph in (('l', 0), ('r', math.pi)):
         q = p + ph
-        d[f'thigh_{s}'] = (.40 * amp * S(q), 0, 0)
-        d[f'calf_{s}'] = (-(.08 + .75 * amp * max(0, C(q)) ** 1.6), 0, 0)
-        d[f'foot_{s}'] = (.22 * amp * S(q - .9) - .05, 0, 0)
+        d[f'thigh_{s}'] = (.42 * amp * S(q) + .04, 0, 0)
+        d[f'calf_{s}'] = (-(.1 + .85 * amp * max(0, C(q + .35)) ** 1.5), 0, 0)
+        d[f'foot_{s}'] = (.25 * amp * S(q - .9) - .04, 0, 0)
     return d
-def arms_rest(d, a=.06, e=.18):
-    for s in 'lr':
-        d.setdefault(f'upperarm_{s}', (a, 0, 0)); d.setdefault(f'lowerarm_{s}', (e, 0, 0))
+def arms_rest(d, a=.04, e=.22):
+    for s, sg in (('l', 1), ('r', -1)):
+        d.setdefault(f'upperarm_{s}', (a, 0, sg * .06)); d.setdefault(f'lowerarm_{s}', (e, 0, 0)); d.setdefault(f'hand_{s}', (-.1, 0, 0))
     return d
 
 def clip_idle(t, L):
     p = P2 * t / L; d = {}
     d['spine_02'] = (.015 * S(p * 2), 0, 0); d['spine_03'] = (.02 * S(p * 2 + .5), .03 * S(p), 0)
-    d['neck_01'] = (.03 * S(p + 1), .18 * S(p * .5 + .3) * ease(abs(S(p * .5))), 0); d['head'] = (.03 * S(p * 2 + 2), .1 * S(p * .5), 0)
+    d['neck_01'] = (.03 * S(p + 1), .16 * S(p * .5 + .3) * ease(abs(S(p * .5))), 0); d['head'] = (.03 * S(p * 2 + 2), .1 * S(p * .5), 0)
     d['pelvis'] = (0, .025 * S(p), .012 * S(p))
-    d['upperarm_l'] = (.05 + .02 * S(p * 2), 0, .03); d['upperarm_r'] = (.05 + .02 * S(p * 2 + 1), 0, -.03)
+    d['upperarm_l'] = (.04 + .02 * S(p * 2), 0, .07); d['upperarm_r'] = (.04 + .02 * S(p * 2 + 1), 0, -.07)
+    d['lowerarm_l'] = (.25 + .04 * S(p * 2 + .4), 0, 0); d['lowerarm_r'] = (.25 + .04 * S(p * 2 + 1.4), 0, 0)
     return arms_rest(d), {'pelvis': (0, .004 * S(p * 2), 0)}
 def clip_walk(t, L, carry=None):
     p = P2 * t / L; d = legs_walk(p)
-    d['pelvis'] = (0, -.07 * S(p), .03 * C(p)); d['spine_01'] = (.05, 0, 0); d['spine_03'] = (.02, .1 * S(p), 0); d['head'] = (-.04, -.05 * S(p), 0)
+    d['pelvis'] = (0, -.08 * S(p), .025 * C(p)); d['spine_01'] = (.04, 0, 0); d['spine_03'] = (.02, .1 * S(p), 0); d['head'] = (-.03, -.06 * S(p), 0)
+    sw = lambda s: -S(p) if s == 'l' else S(p)
     if carry is None:
-        d['upperarm_l'] = (-.32 * S(p), 0, .04); d['upperarm_r'] = (.32 * S(p), 0, -.04)
-        d['lowerarm_l'] = (.06 + .14 * max(0, -S(p)), 0, 0); d['lowerarm_r'] = (.06 + .14 * max(0, S(p)), 0, 0)
-    elif carry == 'front':
-        for s, sg in (('l', 1), ('r', -1)): d[f'upperarm_{s}'] = (.32 + .03 * S(p), 0, -sg * .12); d[f'lowerarm_{s}'] = (1.25, 0, 0); d[f'hand_{s}'] = (.1, 0, 0)
-        d['spine_01'] = (-.06, 0, 0)
-    elif carry == 'shoulder':
-        d['upperarm_l'] = (-.3 * S(p), 0, .04); d['lowerarm_l'] = (.25, 0, 0)
-        d['upperarm_r'] = (.5, -.3, -1.05); d['lowerarm_r'] = (2.1, 0, 0); d['hand_r'] = (0, 0, .3); d['neck_01'] = (0, 0, .12)
-    elif carry == 'side':
-        d['upperarm_l'] = (-.3 * S(p), 0, .04); d['lowerarm_l'] = (.25, 0, 0)
-        d['upperarm_r'] = (.03, 0, -.12); d['lowerarm_r'] = (.12, 0, 0); d['spine_02'] = (0, 0, .08)
-    return d, {'pelvis': (0, .022 * C(2 * p), 0)}
+        for s, sg in (('l', 1), ('r', -1)):
+            d[f'upperarm_{s}'] = (.3 * sw(s), 0, sg * .07); d[f'lowerarm_{s}'] = (.25 + .25 * max(0, sw(s)), 0, 0); d[f'hand_{s}'] = (-.1, 0, 0)
+    elif carry == 'front':                       # Korb / Holz vor dem Bauch
+        for s, sg in (('l', 1), ('r', -1)):
+            d[f'upperarm_{s}'] = (.3 + .03 * S(2 * p), 0, sg * .2); d[f'lowerarm_{s}'] = (1.45, -sg * .3, 0); d[f'hand_{s}'] = (.15, 0, 0)
+        d['spine_01'] = (-.08, 0, 0)
+    elif carry == 'shoulder':                    # Sack auf der rechten Schulter
+        d['upperarm_l'] = (.3 * sw('l'), 0, .07); d['lowerarm_l'] = (.3 + .2 * max(0, sw('l')), 0, 0)
+        d['upperarm_r'] = (.35, 0, -1.25); d['lowerarm_r'] = (2.25, 0, 0); d['hand_r'] = (.2, 0, 0); d['neck_01'] = (0, 0, .14); d['spine_02'] = (0, 0, -.05)
+    elif carry == 'side':                        # Eimer rechts, Körper lehnt nach links
+        d['upperarm_l'] = (.3 * sw('l'), 0, .25); d['lowerarm_l'] = (.3, 0, 0)
+        d['upperarm_r'] = (.02, 0, -.14); d['lowerarm_r'] = (.08, 0, 0); d['spine_02'] = (0, 0, .09)
+    return d, {'pelvis': (0, .02 * C(2 * p), 0)}
 def clip_talk(t, L, side='r'):
     p = P2 * t / L; d = {}
     o = 'l' if side == 'r' else 'r'; sg = -1 if side == 'r' else 1
-    g = .5 + .5 * S(p) ; g2 = .5 + .5 * S(p * 2 + 1)
-    d[f'upperarm_{side}'] = (.35 + .25 * g, 0, sg * (.25 + .1 * g2)); d[f'lowerarm_{side}'] = (1.0 + .45 * g2, .4 * g, 0); d[f'hand_{side}'] = (-.2 * g, .3 * g2, 0)
-    d[f'upperarm_{o}'] = (.12 + .12 * g2 * (S(p * .5) > 0), 0, -sg * .06); d[f'lowerarm_{o}'] = (.35 + .4 * g2 * (S(p * .5) > 0), 0, 0)
-    d['neck_01'] = (.05 * S(p * 3), .08 * S(p * .7), 0); d['head'] = (.08 * max(0, S(p * 3 + .5)), .05 * S(p), .03 * S(p * .5))
+    g = .5 + .5 * S(p); g2 = .5 + .5 * S(p * 2 + 1); g3 = max(0, S(p * .5))
+    d[f'upperarm_{side}'] = (.25 + .2 * g, 0, sg * (.12 + .08 * g2)); d[f'lowerarm_{side}'] = (1.1 + .4 * g2, -sg * .5 * g, 0); d[f'hand_{side}'] = (-.25 * g, .2 * g2, 0)
+    d[f'upperarm_{o}'] = (.08 + .15 * g3 * g2, 0, -sg * .08); d[f'lowerarm_{o}'] = (.3 + .9 * g3 * g2, 0, 0)
+    d['neck_01'] = (.05 * S(p * 3), .1 * S(p * .7), 0); d['head'] = (.07 * max(0, S(p * 3 + .5)), .05 * S(p), .03 * S(p * .5))
     d['spine_03'] = (.03 * g, .05 * S(p * .5), 0); d['pelvis'] = (0, .03 * S(p * .5), .01 * S(p * .5))
     return arms_rest(d), {}
+import os
+HP = [float(v) for v in os.environ.get('HP', '1.65,-.78,1.3,.55').split(',')]
 def clip_hammer(t, L, low=False):
+    """Hammerschlag rechts, Zange links auf dem Amboss. Ausholen seitlich am Kopf vorbei, Schlag bei x=.7."""
     x = t / L
-    up = seg(x, [(0, .55), (.5, 2.5 if not low else 1.9), (.62, 2.5 if not low else 1.9), (.72, .55), (1, .55)])
-    el = seg(x, [(0, .5), (.5, 1.7), (.62, 1.75), (.72, .35), (1, .5)])
-    d = {'upperarm_r': (up, 0, -.18), 'lowerarm_r': (el, 0, 0), 'hand_r': (seg(x, [(0, 0), (.6, -.5), (.72, .4), (1, 0)]), 0, 0),
-         'upperarm_l': (.55, 0, .15), 'lowerarm_l': (1.0, 0, 0), 'spine_01': (.12 if not low else .3, 0, 0), 'spine_02': (.08 + .06 * seg(x, [(0, 0), (.7, 1), (1, 0)]), .06, 0),
-         'neck_01': (.15, 0, 0), 'head': (.18, 0, 0), 'thigh_l': (.12, 0, 0), 'calf_l': (-.16, 0, 0), 'thigh_r': (-.06, 0, 0)}
-    if low: d.update({'thigh_l': (.35, 0, 0), 'calf_l': (-.5, 0, 0), 'thigh_r': (.25, 0, 0), 'calf_r': (-.4, 0, 0)})
-    return d, {'pelvis': (0, -.05 if low else 0, 0)}
+    K = [(0, 0), (.42, 1), (.55, 1), (.7, 0), (.78, .06), (1, 0)]        # 0 = Schlagpunkt, 1 = ausgeholt
+    k = seg(x, K)
+    if not low:
+        sh = .55 + (HP[0] - .55) * k; ab = -.12 + (HP[1] + .12) * k; el = .35 + (HP[2] - .35) * k; tw = HP[3] * k
+        lean = .16 - .08 * k
+        d = {'upperarm_r': (sh, tw, ab), 'lowerarm_r': (el, 0, 0), 'hand_r': (-.15 + .45 * k - .25 * seg(x, [(0, 0), (.62, 0), (.7, 1), (.8, 0), (1, 0)]), 0, 0),
+             'upperarm_l': (.62, 0, .12), 'lowerarm_l': (.75, 0, 0), 'hand_l': (-.2, 0, 0),
+             'spine_01': (lean, 0, 0), 'spine_02': (.06, -.12 * k, 0), 'spine_03': (.02, -.06 * k, 0), 'neck_01': (.12, 0, 0), 'head': (.18 - .08 * k, .05 * k, 0),
+             'thigh_l': (.18, 0, 0), 'calf_l': (-.22, 0, 0), 'thigh_r': (-.1, 0, 0), 'calf_r': (-.05, 0, 0)}
+    else:
+        sh = .3 + (1.2 - .3) * k; el = .2 + (1.3 - .2) * k
+        d = {'upperarm_r': (sh, 0, -.15 - .15 * k), 'lowerarm_r': (el, 0, 0), 'hand_r': (-.1 + .3 * k, 0, 0),
+             'upperarm_l': (.45, 0, .1), 'lowerarm_l': (.5, 0, 0),
+             'spine_01': (.38, 0, 0), 'spine_02': (.1, -.08 * k, 0), 'neck_01': (-.05, 0, 0), 'head': (.1, 0, 0),
+             'thigh_l': (.45, 0, 0), 'calf_l': (-.6, 0, 0), 'foot_l': (.15, 0, 0), 'thigh_r': (.3, 0, 0), 'calf_r': (-.55, 0, 0), 'foot_r': (.25, 0, 0)}
+    return d, {'pelvis': (0, -.07 if low else -.015, 0)}
 def clip_arrange(t, L):
-    p = P2 * t / L; x = t / L
-    r1 = seg(x, [(0, .1), (.15, .85), (.4, .85), (.55, .15), (1, .1)]); r2 = seg(x, [(0, .1), (.45, .1), (.6, .8), (.85, .8), (1, .1)])
-    d = {'spine_01': (.12 + .2 * max(r1, r2), 0, 0), 'spine_02': (.06, .1 * (r1 - r2), 0), 'head': (.25, 0, 0),
-         'upperarm_r': (.25 + .55 * r1, 0, -.1), 'lowerarm_r': (.4 + .6 * r1, 0, 0), 'upperarm_l': (.25 + .55 * r2, 0, .1), 'lowerarm_l': (.4 + .6 * r2, 0, 0)}
+    x = t / L
+    r1 = seg(x, [(0, .1), (.15, .9), (.4, .9), (.55, .15), (1, .1)]); r2 = seg(x, [(0, .1), (.45, .1), (.6, .85), (.85, .85), (1, .1)])
+    d = {'spine_01': (.14 + .22 * max(r1, r2), 0, 0), 'spine_02': (.06, .12 * (r1 - r2), 0), 'head': (.25, .08 * (r1 - r2), 0),
+         'upperarm_r': (.2 + .75 * r1, 0, -.1), 'lowerarm_r': (.5 + .35 * r1, 0, 0), 'hand_r': (-.2 * r1, 0, 0),
+         'upperarm_l': (.2 + .75 * r2, 0, .1), 'lowerarm_l': (.5 + .35 * r2, 0, 0), 'hand_l': (-.2 * r2, 0, 0)}
     return d, {}
 def clip_throw(t, L):
     x = t / L
@@ -144,29 +162,42 @@ def clip_throw(t, L):
     wind = seg(x, [(0, 0), (.45, 0), (.62, 1), (.68, 1), (.74, 0), (1, 0)]); fol = seg(x, [(0, 0), (.68, 0), (.74, 1), (.85, 1), (1, 0)])
     d = {'spine_01': (.55 * cr - .12 * wind + .25 * fol, .25 * wind - .2 * fol, 0), 'spine_02': (.2 * cr, 0, 0), 'head': (.2 * cr - .15 * wind, 0, 0),
          'thigh_l': (.9 * cr + .25 * fol, 0, 0), 'calf_l': (-1.3 * cr, 0, 0), 'foot_l': (.4 * cr, 0, 0), 'thigh_r': (.9 * cr - .2 * fol, 0, 0), 'calf_r': (-1.3 * cr, 0, 0), 'foot_r': (.4 * cr, 0, 0),
-         'upperarm_r': (.9 * cr + 2.6 * wind + 1.2 * fol, 0, -.2 - .3 * wind), 'lowerarm_r': (.4 * cr + 1.6 * wind + .2 * fol, 0, 0),
-         'upperarm_l': (.9 * cr + .5 * wind, 0, .15 + .3 * wind), 'lowerarm_l': (.4 * cr + .4 * wind, 0, 0)}
+         'upperarm_r': (.9 * cr + 2.3 * wind + 1.3 * fol, 0, -.2 - .35 * wind), 'lowerarm_r': (.4 + .5 * cr + 1.4 * wind - .2 * fol, 0, 0),
+         'upperarm_l': (.9 * cr + .5 * wind, 0, .15 + .3 * wind), 'lowerarm_l': (.4 + .5 * cr + .4 * wind, 0, 0)}
     return d, {'pelvis': (0, -.32 * cr, 0)}
 
 CLIPS = {'idle': (6.0, clip_idle), 'walk': (1.05, clip_walk), 'carry': (1.1, lambda t, L: clip_walk(t, L, 'front')), 'shoulder': (1.1, lambda t, L: clip_walk(t, L, 'shoulder')),
-         'bucket': (1.05, lambda t, L: clip_walk(t, L, 'side')), 'talk': (4.0, clip_talk), 'chat': (5.0, lambda t, L: clip_talk(t, L, 'l')), 'hammer': (1.2, clip_hammer),
-         'cooper': (.95, lambda t, L: clip_hammer(t, L, True)), 'arrange': (3.6, clip_arrange), 'throw': (2.4, clip_throw)}
+         'bucket': (1.05, lambda t, L: clip_walk(t, L, 'side')), 'talk': (4.0, clip_talk), 'chat': (5.0, lambda t, L: clip_talk(t, L, 'l')), 'hammer': (1.3, clip_hammer),
+         'cooper': (1.0, lambda t, L: clip_hammer(t, L, True)), 'arrange': (3.6, clip_arrange), 'throw': (2.4, clip_throw)}
+
+def rest_elbow(ob, s):
+    """Beugung des Ellenbogens im Ruhe-Skelett (Winkel zwischen Ober- und Unterarm)."""
+    ua = ob.data.bones[f'upperarm_{s}']; la = ob.data.bones[f'lowerarm_{s}']
+    a = (ua.tail_local - ua.head_local).normalized(); b = (la.tail_local - la.head_local).normalized()
+    return math.acos(max(-1, min(1, a.dot(b))))
 
 def make_actions(ob, names=None, kid=False):
     pb = ob.pose.bones
     for b in pb: b.rotation_mode = 'XYZ'
     if not ob.animation_data: ob.animation_data_create()
+    REL = {f'lowerarm_{s}': rest_elbow(ob, s) for s in 'lr'}
+    bpy.context.scene.render.fps = FPS
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'
     acts = []
     for nm in (names or CLIPS):
         L, fn = CLIPS[nm]
         if kid and nm in ('walk', 'carry', 'shoulder', 'bucket'): L *= .8
         act = bpy.data.actions.new(nm); ob.animation_data.action = act
-        n = max(2, round(L * FPS / 2))
+        n = max(2, round(L * FPS))
         for k in range(n + 1):
-            t = L * k / n; fr = 1 + k * 2
+            t = L * k / n; fr = 1 + k
             rot, loc = fn(t % L if k < n else 0, L)
             for b in pb:
-                r = rot.get(b.name, (0, 0, 0)); b.rotation_euler = Euler(r, 'XYZ'); b.keyframe_insert('rotation_euler', frame=fr, group=b.name)
+                r = list(rot.get(b.name, (0, 0, 0)))
+                if b.name in REL:
+                    if b.name not in rot: r[0] = .22
+                    r[0] -= REL[b.name]
+                b.rotation_euler = Euler(r, 'XYZ'); b.keyframe_insert('rotation_euler', frame=fr, group=b.name)
                 l = loc.get(b.name)
                 b.location = Vector(l) if l else Vector((0, 0, 0))
                 if b.name == 'pelvis': b.keyframe_insert('location', frame=fr, group=b.name)

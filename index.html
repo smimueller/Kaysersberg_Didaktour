@@ -827,7 +827,7 @@ const WALLLAMPS=[];
   const side=rnd()<.5?1:-1;const sx=side>0?R(doorX+1.2,h.w/2-.7):R(-h.w/2+.5,doorX-.8);if(!isFinite(sx))continue;const r=rnd();
   let k,f=h.d/2+.55,da=0,cr=.5;
   if(r<.18){k='cart';f=h.d/2+.75;da=Math.PI/2+R(-.2,.2);cr=.9}else if(r<.32){k='sled';f=h.d/2+.45;da=Math.PI/2+R(-.3,.3);cr=.6}else if(r<.44){k='ladder';f=h.d/2+.55;da=Math.PI;cr=.4}
-  else if(r<.58){k='baskets';da=R(0,6)}else if(r<.68){k='tub';cr=.55}else if(r<.8){k='straw';da=Math.PI/2+R(-.2,.2)}else{k=null}
+  else if(r<.58){k='baskets';da=R(0,6)}else if(r<.68){k='tub';cr=.55}else{k=null}
   if(h.sw<3&&(k==='cart'||k==='straw'))k='baskets';const p=rel(h,f,sx);if(!free(p.x,p.z,cr))continue;
   if(k){L[k].push([p.x,floorH(p.x,p.z),p.z,h.a+da]);CIRC.push({x:p.x,z:p.z,r:cr})}
   else{PL(pick(['sack','crate_B_small','pallet','resource_lumber','bucket_water']),p.x,p.z,h.a+R(-.4,.4),4.5);CIRC.push({x:p.x,z:p.z,r:.45})}
@@ -1165,7 +1165,7 @@ const NPCS=[
   t:[['Was macht ein Stadtschreiber?','Ich schreibe auf, was der Rat beschließt, und setze Briefe und Urkunden auf. Ich kann Latein und Deutsch lesen und schreiben – das können in der Stadt nur wenige.'],
      ['Wie trifft der Rat Entscheidungen?','Die Ratsherren beraten an diesem Tisch und stimmen ab. Den Vorsitz hat der Bürgermeister. Was beschlossen ist, wird auf dem Markt verkündet, damit es alle hören.'],
      ['Welche Regeln gelten in der Stadt?','Das Stadtrecht regelt fast alles: wer Bürger werden darf, wie hoch die Steuern sind, wann die Tore schließen, was auf dem Markt erlaubt ist und welche Strafen es gibt. Jeder neue Bürger schwört, es zu halten.']]},
- {id:'geselle',name:'Kaspar',role:'Schmiedegeselle',x:2119.6,z:-.12,a:Math.PI,L:{robe:'#3a3430',tunic:'#7a6a58',apron:'#4a3020',hat:'hair',hair:'#a06a3a'},
+ {id:'geselle',name:'Kaspar',role:'Schmiedegeselle',x:2119.3,z:-.28,a:Math.PI,L:{robe:'#3a3430',tunic:'#7a6a58',apron:'#4a3020',hat:'hair',hair:'#a06a3a'},
   hi:'Der Meister ist draußen – ich halte das Feuer am Leben.',
   t:[['Bist du kein Meister?','Noch nicht. Als Lehrling habe ich mit zwölf Jahren angefangen. Jetzt bin ich Geselle: Ich bekomme Lohn und wohne beim Meister im Haus.'],
      ['Wie wirst du Meister?','Viele Gesellen wandern ein paar Jahre von Stadt zu Stadt und lernen bei anderen Meistern. Dann muss ich ein Meisterstück schmieden, die Zunft muss mich aufnehmen – und ich brauche Geld für eine eigene Werkstatt.'],
@@ -1349,22 +1349,32 @@ async function loadKK(){
   if(inPoly(x,z,TOWN)||wallDist(x,z)<12)continue;if(vine(x,z))continue;if(riverDist(x,z)<10)continue;if(Math.hypot(x-CASTLE.x,z-CASTLE.z)<28)continue;if(!streetClear(x,z,3))continue;
   if(x>230&&z>-60&&z<300&&rnd()<.75)continue;if(!castleHill(x,z)&&rnd()<.35)continue;
   const k=pick(['tree_single_A','tree_single_B','trees_B_medium','tree_single_A']);T[k].push([x,groundH(x,z)-.2,z,rnd()*6,k==='trees_B_medium'?R(4.5,6):R(5.5,8)]);c++}
- // eigene Fichten/Tannen statt Comic-Bäumen
- const spruce=(seed,slim)=>{const r=(()=>{let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647})();const parts=[];
-  const tr=new THREE.CylinderGeometry(.09,.16,2.2,6);tr.translate(0,1.1,0);parts.push([tr,new THREE.Color(.16,.11,.08),false]);
-  const L=slim?9:7;for(let k=0;k<L;k++){const t=k/(L-1);const rad=(slim?1.25:1.8)*(1-t*.82)+.15;const hgt=(slim?1.7:1.5)*(1-t*.25);
-   const c=new THREE.ConeGeometry(rad,hgt,11,2,true);const p=c.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<hgt/2-.01){const j=1+(r()-.5)*.35;p.setX(i,p.getX(i)*j);p.setZ(i,p.getZ(i)*j);p.setY(i,y-(r()*.18))}}
-   c.translate(0,1.1+t*(slim?6.8:4.9)+hgt/2,0);c.computeVertexNormals();parts.push([c,new THREE.Color(.05+r()*.03,.12+r()*.05,.08+r()*.03),true])}
-  const geos=parts.map(([g,col,snow])=>{g=g.toNonIndexed();const n=g.attributes.normal,cl=new Float32Array(n.count*3);for(let i=0;i<n.count;i++){const sn=snow?Math.max(0,Math.min(1,(n.getY(i)-.62+(Math.sin(i*12.9898)*43758.5%1)*.25)*3.5))*.7:0;cl.set([col.r*(1-sn)+.86*sn,col.g*(1-sn)+.9*sn,col.b*(1-sn)+.97*sn],i*3)}g.setAttribute('color',new THREE.BufferAttribute(cl,3));g.deleteAttribute('uv');return g});
-  return mergeGeometries(geos)};
- const TV=[spruce(11,true),spruce(29,false),spruce(47,true)],TM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
- const all=[...T.tree_single_A,...T.tree_single_B,...T.trees_B_medium];const byV=[[],[],[]];all.forEach((t,i)=>byV[i%3].push(t));
- const spruceF=(slim)=>{const parts=[];const tr=new THREE.CylinderGeometry(.1,.16,2.2,4,1,true);tr.translate(0,1.1,0);parts.push([tr,new THREE.Color(.16,.11,.08),false]);
-  const L=3;for(let k=0;k<L;k++){const t=k/(L-1);const rad=(slim?1.25:1.8)*(1-t*.7)+.1;const hgt=(slim?3.2:2.7)*(1-t*.2);const c=new THREE.ConeGeometry(rad,hgt,6,1,true);c.translate(0,1.4+t*(slim?5.6:4.1)+hgt/2,0);parts.push([c,new THREE.Color(.06,.14,.09),true])}
-  return mergeGeometries(parts.map(([g,col,snow])=>{g=g.toNonIndexed();g.computeVertexNormals();const n=g.attributes.normal,cl=new Float32Array(n.count*3);for(let i=0;i<n.count;i++){const sn=snow?Math.max(0,Math.min(1,(n.getY(i)-.3)*2))*.55:0;cl.set([col.r*(1-sn)+.86*sn,col.g*(1-sn)+.9*sn,col.b*(1-sn)+.97*sn],i*3)}g.setAttribute('color',new THREE.BufferAttribute(cl,3));g.deleteAttribute('uv');return g}))};
- const TVF=[spruceF(true),spruceF(false),spruceF(true)];
- byV.forEach((L,v)=>{if(!L.length)return;const MT=new Float32Array(L.length*16),XZ=new Float32Array(L.length*2);L.forEach(([x,y,z,r,sc],i)=>{const k=sc/6.5*R(.8,1.3);new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),r),new THREE.Vector3(k,k*R(.9,1.15),k)).toArray(MT,i*16);XZ[i*2]=x;XZ[i*2+1]=z});
-  const T_=mkLOD({gN:TV[v],gF:TVF[v],mat:TM,MT,XZ,N:L.length,r:3,rn:[70,160],rf:[600,800],shadow:true});})
+ // Mischwald der gemäßigten Zone: kahle Laubbäume (Zweig-Karten) und Nadelbäume aus trees.glb
+ try{
+  const atlas=await new THREE.TextureLoader().loadAsync('assets/trees.png');atlas.colorSpace=THREE.SRGBColorSpace;atlas.flipY=false;atlas.anisotropy=4;
+  const TMAT=new THREE.MeshLambertMaterial({map:atlas,vertexColors:true,alphaTest:.45,side:THREE.DoubleSide});
+  const tg=await GL().loadAsync('assets/trees.glb');const TG={};tg.scene.traverse(o=>{if(o.isMesh){const g=o.geometry.clone();o.updateMatrixWorld(true);g.applyMatrix4(o.matrixWorld);if(!g.attributes.color){const c=new Float32Array(g.attributes.position.count*3).fill(1);g.setAttribute('color',new THREE.BufferAttribute(c,3))}TG[o.name.replace(/\.\d+$/,'')]=g}});
+  const SP_={};const add=(k,x,z,sc,rot)=>{(SP_[k]??=[]).push([x,groundH(x,z)-.15,z,rot??rnd()*6.283,sc])};
+  const all=[...T.tree_single_A,...T.tree_single_B,...T.trees_B_medium];
+  const nearTown=(x,z)=>Math.hypot(x-(-60),z-0)<300&&groundH(x,z)<9;
+  for(const [x,y,z]of all){const r=rnd();let k;
+   if(castleHill(x,z))k=r<.26?'fir':r<.42?'spruce':r<.5?'pine':r<.74?(rnd()<.5?'beech':'beech2'):r<.86?'oak':'chestnut';
+   else if(nearTown(x,z))k=r<.3?'oak':r<.55?'walnut':r<.85?'fruit':'beech';
+   else k=r<.3?'fir':r<.5?'spruce':r<.58?'pine':r<.82?(rnd()<.5?'beech':'beech2'):'oak';
+   const base={fir:1,spruce:1,pine:1,beech:1,beech2:1,oak:1,chestnut:1,walnut:1,fruit:1}[k];add(k,x,z,base*R(.75,1.2))}
+  // Kopfweiden am Fluss außerhalb der Stadt, Haselbüsche am Waldrand, Linde am Kirchplatz, Obst- und Nussbäume in den Gärten
+  for(let i=0,c=0;i<4000&&c<34;i++){const x=R(-470,430),z=R(-330,340),d=riverDist(x,z);if(d<5||d>8.5||inPoly(x,z,TOWN)||wallDist(x,z)<10||!streetClear(x,z,2))continue;add('willow',x,z,R(.85,1.15));c++}
+  for(let i=0,c=0;i<5000&&c<90;i++){const x=R(-175,0),z=R(-255,-45);if(castleHill(x,z)&&rnd()<.6)continue;if(inPoly(x,z,TOWN)||wallDist(x,z)<8||vine(x,z)||!streetClear(x,z,1.5)||riverDist(x,z)<6||Math.hypot(x-CASTLE.x,z-CASTLE.z)<26)continue;add('hazel',x,z,R(.8,1.3));c++}
+  const inHouse=(x,z,m)=>HOUSES.some(h=>{const c=Math.cos(h.a||0),s_=Math.sin(h.a||0),dx=x-h.x,dz=z-h.z,lx=dx*c-dz*s_,lz=dx*s_+dz*c;return Math.abs(lx)<h.hx+m&&Math.abs(lz)<h.hz+m});
+  const freeAt=(x,z,m)=>!inHouse(x,z,m)&&streetClear(x,z,m)&&!CIRC.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+m);
+  {let best=null;for(let i=0;i<300&&!best;i++){const x=CH.cx-30+R(-10,10),z=CH.cz+R(-14,14);if(freeAt(x,z,3.5))best=[x,z]}if(best){add('linden',best[0],best[1],1.05);CIRC.push({x:best[0],z:best[1],r:.55});addBox(best[0],best[1],0,.4,.4)}}
+  for(let i=0,c=0;i<6000&&c<45;i++){const x=R(-300,260),z=R(-120,180);if(!inPoly(x,z,TOWN)||!freeAt(x,z,2.2))continue;const k=rnd()<.6?'fruit':'walnut';add(k,x,z,k==='fruit'?R(.8,1.1):R(.7,.9));CIRC.push({x,z,r:.3});c++}
+  const RN={fir:[70,160],spruce:[70,160],pine:[70,160],beech:[55,130],beech2:[55,130],oak:[55,130],chestnut:[55,130],linden:[80,200],walnut:[55,130],fruit:[45,110],willow:[45,110],hazel:[35,90]};
+  for(const k in SP_){const L=SP_[k];if(!TG[k])continue;const MT=new Float32Array(L.length*16),XZ=new Float32Array(L.length*2);
+   L.forEach(([x,y,z,r,sc],i)=>{new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),r),new THREE.Vector3(sc,sc*R(.92,1.1),sc)).toArray(MT,i*16);XZ[i*2]=x;XZ[i*2+1]=z});
+   mkLOD({gN:TG[k],gF:TG[k+'_lod']||TG[k],mat:TMAT,MT,XZ,N:L.length,r:k==='linden'?8:5,rn:RN[k]||[60,140],rf:[600,800],shadow:false})}
+  self.__trees=Object.fromEntries(Object.entries(SP_).map(([k,v])=>[k,v.length]));self.__tg=Object.keys(TG).map(k=>k+':'+TG[k].attributes.position.count);
+ }catch(e){console.warn('Bäume',e)}
  for(const nm in PLACE){const K=KK[nm];if(!K)continue;const arr=PLACE[nm];const im=new THREE.InstancedMesh(K.geo,K.mat,arr.length);arr.forEach(([x,y,z,a,s],i)=>im.setMatrixAt(i,mtx(x,y,z,a,s)));scene.add(im)}
 }
 /* Reben */
@@ -1442,19 +1452,22 @@ async function loadHouses(){
  const loader=GL();const LN={plaster:LAY.plaster,gplaster:LAY.gplaster,timber:LAY.timber,frame:LAY.frame,stone:LAY.stone,roof:LAY.roof,snow:LAY.snow,glass:LAY.glass,door:LAY.door,shutter:LAY.shutter};
  const groups={};HDEF.forEach(H=>{if(!meta[H.pk])H.pk=protoKey({...H,pk:null});(groups[H.pk]??=[]).push(H)});const total=Object.keys(groups).length;let n=0;
  await Promise.all(Object.entries(groups).map(async([nm,list])=>{
-  try{const g=await loader.loadAsync(`assets/houses/${nm}.glb`);const M=meta[nm];g.scene.updateMatrixWorld(true);
-   const parts=[];let node=null;
-   g.scene.traverse(o=>{if(!o.isMesh)return;node=o.matrixWorld;const geo=o.geometry;const k=LN[o.material.name.replace(/\.\d+$/,'')]??LAY.plaster;const c=geo.attributes.position.count;
-    const gg=new THREE.BufferGeometry();for(const a in geo.attributes)gg.setAttribute(a,geo.attributes[a]);gg.setIndex(geo.index);gg.setAttribute('layer',new THREE.BufferAttribute(new Uint8Array(c).fill(k),1));parts.push(gg)});
-   const base=parts.length>1?mergeGeometries(parts,false):parts[0];if(!base)throw new Error('merge');
-   const lod=lodGeo(base);const N=list.length;
+  try{const load=async url=>{const g=await loader.loadAsync(url);g.scene.updateMatrixWorld(true);const parts=[];let node=null;
+    g.scene.traverse(o=>{if(!o.isMesh)return;node=o.matrixWorld;const geo=o.geometry;const k=LN[o.material.name.replace(/\.\d+$/,'')]??LAY.plaster;const c=geo.attributes.position.count;
+     const gg=new THREE.BufferGeometry();for(const a in geo.attributes)gg.setAttribute(a,geo.attributes[a]);gg.setIndex(geo.index);gg.setAttribute('layer',new THREE.BufferAttribute(new Uint8Array(c).fill(k),1));parts.push(gg)});
+    const base=parts.length>1?mergeGeometries(parts,false):parts[0];if(!base)throw new Error('merge');return{base,node}};
+   const M=meta[nm];const{base,node}=await load(`assets/houses/${nm}.glb`);
+   let lod;if(M.lod){try{const L=await load(`assets/houses/${nm}_lod.glb`);const T=node.clone().invert().multiply(L.node);const g=L.base,pa=g.attributes.position,n=pa.count,f=new Float32Array(n*3),v=new THREE.Vector3();
+     for(let i=0;i<n;i++){v.fromBufferAttribute(pa,i).applyMatrix4(T);f.set([v.x,v.y,v.z],i*3)}const gg=new THREE.BufferGeometry();for(const a in g.attributes)if(a!=='position')gg.setAttribute(a,g.attributes[a]);gg.setAttribute('position',new THREE.BufferAttribute(f,3));gg.setIndex(g.index);
+     for(const a in base.attributes)if(!gg.attributes[a])gg.setAttribute(a,new THREE.BufferAttribute(new base.attributes[a].array.constructor(n*base.attributes[a].itemSize),base.attributes[a].itemSize,base.attributes[a].normalized));lod=gg}catch(e){console.warn('LOD',nm,e)}}
+   if(!lod)lod=lodGeo(base);const N=list.length;
    const MT=new Float32Array(N*16),tint=new Float32Array(N*3),misc=new Float32Array(N*4),XZ=new Float32Array(N*2);
    list.forEach((H,i)=>{const hs=Math.abs(Math.sin(H.x*12.9898+H.z*78.233)*43758.5453)%1;
     const mt=new THREE.Matrix4().compose(new THREE.Vector3(H.x,(H.y0||0)-.08,H.z),new THREE.Quaternion().setFromEuler(new THREE.Euler((hs-.5)*.022,H.a,(((hs*7)%1)-.5)*.026)),new THREE.Vector3(H.w/M.w,H.yS||1,H.d/M.d));
     mt.clone().multiply(node).toArray(MT,i*16);const c=new THREE.Color(COLS[H.ci]);const v=.9+.15*((hs*13)%1);tint.set([c.r*v,c.g*v,c.b*v],i*3);
     misc.set([H.lit?1:0,((hs*29)%1),.78+.35*((hs*3.7)%1),hs],i*4);XZ[i*2]=H.x;XZ[i*2+1]=H.z;
     if(M.chim)H.chD=new THREE.Vector3(M.chim[0],M.chim[2],-M.chim[1]).applyMatrix4(mt)});
-   const mA=arrMat({vc:true,inst:true}),mB=arrMat({vc:true,inst:true});const L=mkLOD({gN:base,gF:lod,mat:mA,matF:mB,MT,XZ,N,r:Math.hypot(M.w,M.d)*.5,rn:[40,115],rf:[150,340],at:[['iTint',tint,3],['iMisc',misc,4]],shadow:true,detail:true});
+   const mA=arrMat({vc:true,inst:true}),mB=arrMat({vc:true,inst:true});const L=mkLOD({gN:base,gF:lod,mat:mA,matF:mB,MT,XZ,N,r:Math.hypot(M.w,M.d)*.5,rn:[34,115],rf:[125,340],at:[['iTint',tint,3],['iMisc',misc,4]],shadow:true,detail:true});
    for(const im of[L.near,L.far]){ARRM.push([im,{vc:true,inst:true}]);im.userData.chunk=true;im.visible=false;DETAIL.push(im);HCH.push(im)}HLOD.push(L);
   }catch(e){console.warn('Haus',nm,e)}
   setLoad(`Lade Häuser … ${++n}/${total}`)}));
@@ -1518,6 +1531,8 @@ function propMesh(kind){const g=new THREE.Group();
  g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);return g}
 // Requisit an Knochen ausrichten (weltweit, unabhängig von Knochenachsen)
 function holdProp(C,P_,kind,yaw){
+ if(kind==='hammer'||kind==='mallet'){if(!P_.userData.att){const h=C.bone('hand_r');if(!h)return;const G=new THREE.Group();G.position.set(0,.08,0);G.rotation.set(.8,0,0);h.add(G);G.add(P_);P_.position.set(0,0,0);P_.rotation.set(0,0,0);
+  const s=new THREE.Vector3();h.getWorldScale(s);P_.scale.setScalar(1/Math.max(.01,s.x));P_.userData.att=true}return}
  if(kind==='basket'||kind==='wood'){C.bone('hand_l').getWorldPosition(_v1);C.bone('hand_r').getWorldPosition(_v2);P_.position.copy(_v1).add(_v2).multiplyScalar(.5);P_.position.y+=.05;P_.rotation.set(0,yaw,0)}
  else if(kind==='sack'){C.bone('upperarm_r').getWorldPosition(_v1);P_.position.copy(_v1);P_.position.y+=.13;P_.rotation.set(0,yaw+Math.PI/2,.15)}
  else if(kind==='bucket'){C.bone('hand_r').getWorldPosition(_v1);P_.position.copy(_v1);P_.rotation.set(0,yaw,0)}
@@ -1526,13 +1541,13 @@ function holdProp(C,P_,kind,yaw){
   const m=new THREE.Matrix4().lookAt(new THREE.Vector3(),fw.clone().sub(_v3.clone().multiplyScalar(fw.dot(_v3))).normalize().negate(),up);P_.quaternion.setFromRotationMatrix(m);
   P_.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2))}}
 // Arbeit an Ort und Stelle
-const WORK={schmied:{clip:'hammer',prop:'hammer',hit:.72,snd:'clink'},geselle:{clip:'hammer',prop:'hammer',hit:.72,snd:'clink',room:'schmiede',sparks:[2119.6,1.02,-1]},kuefer:{clip:'cooper',prop:'mallet',hit:.72,snd:'knock'},markt:{clip:'arrange'}};
+const WORK={schmied:{clip:'hammer',prop:'hammer',hit:.7,snd:'clink'},geselle:{clip:'hammer',prop:'hammer',hit:.7,snd:'clink',room:'schmiede',sparks:[2119.6,1.04,-1]},kuefer:{clip:'cooper',prop:'mallet',hit:.7,snd:'knock'},markt:{clip:'arrange'}};
 function setupWorkplaces(){
- const sm=NPCS.find(n=>n.id==='schmied');if(sm){const f=[Math.sin(sm.base),Math.cos(sm.base)];const x=sm.x+f[0]*.85,z=sm.z+f[1]*.85;
-  const st_=new THREE.Mesh(new THREE.CylinderGeometry(.32,.36,.55,10),PROPM.wood);st_.position.set(x,.27,z);const an=new THREE.Mesh(new THREE.BoxGeometry(.5,.2,.22),PROPM.iron);an.position.set(x,.65,z);an.rotation.y=sm.base+Math.PI/2;
+ const sm=NPCS.find(n=>n.id==='schmied');if(sm){const f=[Math.sin(sm.base),Math.cos(sm.base)],rt=[-Math.cos(sm.base),Math.sin(sm.base)];const x=sm.x+f[0]*.72+rt[0]*.3,z=sm.z+f[1]*.72+rt[1]*.3,gy=floorH(x,z);
+  const st_=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,.75,10),PROPM.wood);st_.position.set(x,gy+.375,z);const an=new THREE.Mesh(new THREE.BoxGeometry(.5,.2,.22),PROPM.iron);an.position.set(x,gy+.85,z);an.rotation.y=sm.base+Math.PI/2;
   const horn=new THREE.Mesh(new THREE.ConeGeometry(.08,.3,8),PROPM.iron);horn.rotation.z=Math.PI/2;horn.position.set(.38,0,0);an.add(horn);const wp=new THREE.Mesh(new THREE.BoxGeometry(.3,.04,.05),PROPM.hot);wp.position.y=.12;an.add(wp);
-  scene.add(st_,an);CIRC.push({x,z,r:.45});glow(x,.85,z,.7)}
- const ku=NPCS.find(n=>n.id==='kuefer');if(ku){const f=[Math.sin(ku.base),Math.cos(ku.base)];PL('barrel',ku.x+f[0]*.8,ku.z+f[1]*.8,0,5);CIRC.push({x:ku.x+f[0]*.8,z:ku.z+f[1]*.8,r:.45})}
+  scene.add(st_,an);CIRC.push({x,z,r:.45});glow(x,gy+1.05,z,.7)}
+ const ku=NPCS.find(n=>n.id==='kuefer');if(ku){const f=[Math.sin(ku.base),Math.cos(ku.base)],rt=[-Math.cos(ku.base),Math.sin(ku.base)];const bx=ku.x+f[0]*.62+rt[0]*.25,bz=ku.z+f[1]*.62+rt[1]*.25;PL('barrel',bx,bz,0,5);CIRC.push({x:bx,z:bz,r:.45})}
 }
 function npcAnim(n,dt){const C=n.C;if(!C)return;const near=Math.abs(n.x-P.x)+Math.abs(n.z-P.z)<75;if(!near)return;
  const W=WORK[n.id];play(C,n.talking?'talk':W?W.clip:'idle');C.mixer.update(dt);
@@ -1841,7 +1856,7 @@ let composer=null,bloom=null;const SUND=MOOND;
 MOONL.shadow.mapSize.set(2048,2048);Object.assign(MOONL.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:500});MOONL.shadow.bias=-.0004;MOONL.shadow.normalBias=.04;scene.add(MOONL.target);
 function shadowFlags(){scene.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh)||o.userData.noShadow)return;const basic=o.material&&(o.material.isMeshBasicMaterial||o.material.isShaderMaterial);if(basic)return;o.castShadow=!o.userData.terrain;o.receiveShadow=true})}
 function applyQuality(q){const ch=st.quality!==q;st.quality=q;try{localStorage.setItem('kb_q',q)}catch(e){}QS.hi=q==='hoch';for(const m of CHARMESH)m.material=chMat();if(ch||!st.arrInit){st.arrInit=1;refreshArr()}
- const hi=q==='hoch';scene.fog.density=hi?.0058:.0066;st.lodT=0;renderer.setPixelRatio(Math.min(devicePixelRatio,hi?2:1));renderer.setSize(innerWidth,innerHeight);
+ const hi=q==='hoch';scene.fog.density=hi?.0058:.007;st.lodT=0;renderer.setPixelRatio(Math.min(devicePixelRatio,hi?2:1));renderer.setSize(innerWidth,innerHeight);
  renderer.shadowMap.enabled=hi;renderer.shadowMap.type=THREE.PCFSoftShadowMap;MOONL.castShadow=hi;MOONL.intensity=st.inside?0:(hi?.8:.6);
  shadowFlags();scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)});
  if(hi&&!composer){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.45,.5,.9);composer.addPass(bloom);composer.addPass(new OutputPass())}

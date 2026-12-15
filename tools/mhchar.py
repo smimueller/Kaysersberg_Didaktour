@@ -264,7 +264,7 @@ def make_character(L, bake=True):
             pu = bpy.context.active_object; pu.scale = (.8, .45, 1.1); pu.data.materials.append(mat('leder', hexcol('#3a2414'), .55)); smooth(pu); objs.append(pu)
     if L.get('apron'):
         am = mat('apron_' + L['apron'], hexcol(L['apron']), .95)
-        SV = np.array([(o.matrix_world @ v.co)[:] for o in objs if o.type == 'MESH' and o.name.split('.')[0] not in ('body', 'head', 'apron') for v in o.data.vertices] or [v.co[:] for v in sk.data.vertices])
+        SV = np.array([(o.matrix_world @ v.co)[:] for o in objs if o.type == 'MESH' and o.name.split('.')[0].startswith(('skirt', 'robe', 'dress', 'coat', 'tunic')) for v in o.data.vertices] or [v.co[:] for v in sk.data.vertices])
         SV = SV[(SV[:, 2] < kneeZ + .55) & (SV[:, 2] > .02)]
         top = SV[:, 2].max() - .02; bot = (hem + (.12 if long_ else .0))
         def radius_at(z, ang):
@@ -288,7 +288,7 @@ def make_character(L, bake=True):
         from mathutils import Vector as _V
         dg = bpy.context.evaluated_depsgraph_get(); trees = []
         for o in bpy.context.scene.objects:
-            if o.type == 'MESH' and not o.name.lower().startswith(('body', 'base', 'apron', 'eye', 'helper')):
+            if o.type == 'MESH' and o.name.lower().startswith(('skirt', 'robe', 'dress', 'coat', 'tunic')):
                 try: trees.append(BVHTree.FromObject(o, dg))
                 except Exception: pass
         nv = []
@@ -438,17 +438,20 @@ def export_rigged(objs, R, name, path, ratio=.45, kid=False, clips=None, samples
     for o in objs:
         if o.modifiers: apply_all(o)
     rig.assign_weights(objs, R)
+    if ratio < 1:
+        # jedes Teil für sich verkleinern: so fallen dünne Teile (Beine, Schuhe) nicht in sich zusammen
+        RAT = {'body': .5, 'shirt': .42, 'skirt': .5, 'beard': .35, 'hair': .6, 'eye': .3, 'Torus': .35, 'robe': .45, 'tunic': .45, 'cloak': .45, 'hood': .5, 'hat': .55, 'cap': .55, 'fur': .5, 'coat': .45, 'dress': .45}
+        for ob in objs:
+            r = next((v for k, v in RAT.items() if ob.name.lower().startswith(k.lower())), 1.0)
+            if r >= 1 or len(ob.data.polygons) < 300: continue
+            md = ob.modifiers.new('dec', 'DECIMATE'); md.ratio = r; md.use_collapse_triangulate = True
+            if abs(sum(v.co.x for v in ob.data.vertices) / max(1, len(ob.data.vertices))) < .02: md.use_symmetry = True; md.symmetry_axis = 'X'
+            apply_all(ob)
     o = finish(objs, name, bake=True, samples=samples)
     am = [i for i, m in enumerate(o.data.materials) if m and m.name.startswith('apron_')]
     if am:
         o['apron_verts'] = sorted({vi for p in o.data.polygons if p.material_index in am for vi in p.vertices})
     one_material(o)
-    if ratio < 1:
-        vg = o.vertex_groups.new(name='keep'); hz = R.J['joint-neck'][2] - .03
-        vg.add([v.index for v in o.data.vertices if v.co.z > hz], 1.0, 'REPLACE')
-        if 'apron_verts' in o: vg.add(list(o['apron_verts']), 1.0, 'REPLACE')
-        md = o.modifiers.new('dec', 'DECIMATE'); md.ratio = ratio; md.use_collapse_triangulate = True; md.vertex_group = 'keep'; md.invert_vertex_group = True; md.vertex_group_factor = 1.0
-        apply_all(o); o.vertex_groups.remove(o.vertex_groups['keep'])
     arm = rig.build_armature(R, name + '_rig')
     o.parent = arm; md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
     rig.make_actions(arm, clips, kid=kid)
