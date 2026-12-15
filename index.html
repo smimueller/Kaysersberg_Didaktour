@@ -826,36 +826,42 @@ const WALLLAMPS=[];
   WALLLAMPS.forEach((w,i)=>{im.setMatrixAt(i,mtx(w.x,w.y,w.z,w.a));const p=rel({x:w.x,z:w.z,a:w.a},.42,0);glow(p.x,w.y,p.z,1.6);w.p=p});scene.add(im)}
 }
 
-/* ---------- Gassenleben: Karren, Schlitten, Leitern, Körbe, Zuber, Hausschilder ---------- */
+/* ---------- Gassenleben: Karren, Schlitten, Leitern, Körbe, Zuber (Modelle aus assets/props), Hausschilder ---------- */
+const PROPL={cart:[],wagon:[],ladder:[],sled:[],tub:[],baskets:[]};
 {
  const B=(w,h,d,x,y,z,ly,uv=1,rx=0,rz=0)=>{const g=new THREE.BoxGeometry(w,h,d);if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);g.translate(x,y,z);return lg(g,ly,uv)};
- const C=(r1,r2,h,seg,x,y,z,ly,rx=0,rz=0,open=false)=>{const g=new THREE.CylinderGeometry(r1,r2,h,seg,1,open);if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);g.translate(x,y,z);return lg(g,ly,1)};
- const GEO={
-  cart:()=>mergeGeometries([B(1.5,.06,.9,.15,.62,0,LAY.plank,1.2),B(1.5,.32,.05,.15,.8,.44,LAY.plank),B(1.5,.32,.05,.15,.8,-.44,LAY.plank),B(.05,.32,.9,.88,.8,0,LAY.plank),B(.05,.32,.9,-.58,.8,0,LAY.plank),
-   C(.5,.5,.07,12,.25,.5,.5,LAY.timber,Math.PI/2),C(.5,.5,.07,12,.25,.5,-.5,LAY.timber,Math.PI/2),C(.06,.06,1.2,6,.25,.5,0,LAY.timber,Math.PI/2),B(1.3,.05,.05,-1.2,.42,.36,LAY.timber,1,0,-.35),B(1.3,.05,.05,-1.2,.42,-.36,LAY.timber,1,0,-.35),
-   B(1.4,.08,.82,.15,.98,0,LAY.snow,1)]),
-  sled:()=>mergeGeometries([B(1.2,.05,.07,0,.05,.25,LAY.timber),B(1.2,.05,.07,0,.05,-.25,LAY.timber),B(.07,.25,.07,.62,.14,.25,LAY.timber,1,0,.6),B(.07,.25,.07,.62,.14,-.25,LAY.timber,1,0,.6),
-   ...[-.45,-.15,.15,.45].flatMap(x=>[B(.05,.16,.05,x,.13,.25,LAY.timber),B(.05,.16,.05,x,.13,-.25,LAY.timber)]),B(1.1,.04,.62,0,.24,0,LAY.plank),B(1.0,.05,.56,0,.28,0,LAY.snow)]),
-  ladder:()=>{const p=[B(.06,3.2,.06,-.22,1.6,0,LAY.timber),B(.06,3.2,.06,.22,1.6,0,LAY.timber)];for(let k=0;k<9;k++)p.push(B(.44,.04,.04,0,.3+k*.33,0,LAY.timber));const g=mergeGeometries(p);g.rotateX(-.28);return g},
-  baskets:()=>mergeGeometries([C(.26,.2,.36,9,0,.18,0,LAY.plank,0,0,true),C(.26,.2,.36,9,.5,.18,.08,LAY.plank,0,0,true),C(.24,.19,.33,9,.25,.52,.04,LAY.plank,0,0,true),C(.24,.24,.04,9,.25,.7,.04,LAY.snow)]),
-  tub:()=>mergeGeometries([C(.48,.42,.48,12,0,.24,0,LAY.door,0,0,true),C(.44,.44,.04,12,0,.42,0,LAY.snow),C(.5,.5,.04,12,0,.4,0,LAY.timber,0,0,true),C(.45,.45,.04,12,0,.1,0,LAY.timber,0,0,true)]),
-  sign:()=>mergeGeometries([B(.06,.06,1.1,0,0,.55,LAY.timber),B(.04,.62,.82,0,-.42,.75,LAY.door),B(.05,.66,.86,0,-.42,.75,LAY.timber),B(.06,.05,.84,0,-.08,.75,LAY.snow)]),
-  straw:()=>mergeGeometries([B(.9,.42,.5,0,.21,0,LAY.ochre,1.4),B(.86,.07,.46,0,.45,0,LAY.snow)])};
- const L={};for(const k in GEO)L[k]=[];const free=(x,z,r)=>{for(const c of CIRC)if(Math.abs(c.x-x)<3&&Math.abs(c.z-z)<3&&Math.hypot(c.x-x,c.z-z)<c.r+r)return false;return true};
- for(const h of ROWH){const lane=h.sw<=3.4;const pr=lane?.62:.34;if(rnd()>pr)continue;const n=tiles(h.w),doorX=-h.w/2+h.w/(2*n);
-  const side=rnd()<.5?1:-1;const sx=side>0?R(doorX+1.2,h.w/2-.7):R(-h.w/2+.5,doorX-.8);if(!isFinite(sx))continue;const r=rnd();
-  let k,f=h.d/2+.55,da=0,cr=.5;
-  if(r<.18){k='cart';f=h.d/2+.75;da=Math.PI/2+R(-.2,.2);cr=.9}else if(r<.32){k='sled';f=h.d/2+.45;da=Math.PI/2+R(-.3,.3);cr=.6}else if(r<.44){k='ladder';f=h.d/2+.55;da=Math.PI;cr=.4}
-  else if(r<.58){k='baskets';da=R(0,6)}else if(r<.68){k='tub';cr=.55}else{k=null}
-  if(h.sw<3&&(k==='cart'||k==='straw'))k='baskets';const p=rel(h,f,sx);if(!free(p.x,p.z,cr))continue;
-  if(k){L[k].push([p.x,floorH(p.x,p.z),p.z,h.a+da]);CIRC.push({x:p.x,z:p.z,r:cr})}
+ const L=PROPL,SIGN=[];const free=(x,z,r)=>{for(const c of CIRC)if(Math.abs(c.x-x)<3&&Math.abs(c.z-z)<3&&Math.hypot(c.x-x,c.z-z)<c.r+r)return false;return true};
+ for(const h of ROWH){const lane=h.sw<=3.4;const pr=lane?.55:.3;if(rnd()>pr)continue;const n=tiles(h.w),doorX=-h.w/2+h.w/(2*n);
+  const side=rnd()<.5?1:-1;const sx=side>0?R(doorX+1.3,h.w/2-.9):R(-h.w/2+.9,doorX-.9);if(!isFinite(sx))continue;const r=rnd();
+  // Ausrichtung: lokale +X-Achse des Modells; th=h.a läuft parallel zur Fassade, th=h.a+PI/2 zeigt zur Wand
+  let k=null,f=h.d/2+.55,th=h.a,cr=.5;
+  if(r<.16&&h.sw>=3){k='cart';f=h.d/2+.85;th=h.a+(rnd()<.5?0:Math.PI)+R(-.12,.12);cr=.85}
+  else if(r<.3){k='sled';f=h.d/2+.5;th=h.a+(rnd()<.5?0:Math.PI)+R(-.2,.2);cr=.6}
+  else if(r<.42&&h.fl>=1){k='ladder';f=h.d/2+1.2;th=h.a+Math.PI/2+R(-.05,.05);cr=.4}
+  else if(r<.58){k='baskets';th=R(0,6.28)}else if(r<.7){k='tub';cr=.55;th=R(0,6.28)}
+  const p=rel(h,f,sx);if(!free(p.x,p.z,cr))continue;
+  if(k){L[k].push([p.x,floorH(p.x,p.z),p.z,th]);CIRC.push({x:p.x,z:p.z,r:cr})}
   else{PL(pick(['sack','crate_B_small','pallet','resource_lumber','bucket_water']),p.x,p.z,h.a+R(-.4,.4),4.5);CIRC.push({x:p.x,z:p.z,r:.45})}
-  if(!lane&&h.fl>=2&&rnd()<.28){const q=rel(h,h.d/2+.05,doorX+.2);L.sign.push([q.x,3.35+Math.max(0,groundH(h.x,h.z)),q.z,h.a+Math.PI/2])}}
- for(const k in L){const A=L[k];if(!A.length)continue;const g=GEO[k]();const im=new THREE.InstancedMesh(g,null,A.length);const tint=new Float32Array(A.length*3),misc=new Float32Array(A.length*4);
-  A.forEach(([x,y,z,a],i)=>{im.setMatrixAt(i,mtx(x,y,z,a));const v=.85+.3*rnd();tint.set([v,v*.97,v*.92],i*3);misc.set([0,0,1,rnd()],i*4)});
-  g.setAttribute('iTint',new THREE.InstancedBufferAttribute(tint,3));g.setAttribute('iMisc',new THREE.InstancedBufferAttribute(misc,4));useArr(im,{inst:true});im.castShadow=true;scene.add(im)}
- self.__gassen=Object.fromEntries(Object.entries(L).map(([k,v])=>[k,v.length]));
+  if(!lane&&h.fl>=2&&rnd()<.28){const q=rel(h,h.d/2+.05,doorX+.2);SIGN.push([q.x,3.35+Math.max(0,groundH(h.x,h.z)),q.z,h.a+Math.PI/2])}}
+ if(SIGN.length){const g=mergeGeometries([B(.06,.06,1.1,0,0,.55,LAY.timber),B(.04,.62,.82,0,-.42,.75,LAY.door),B(.05,.66,.86,0,-.42,.75,LAY.timber),B(.06,.05,.84,0,-.08,.75,LAY.snow)]);
+  const im=new THREE.InstancedMesh(g,null,SIGN.length);const tint=new Float32Array(SIGN.length*3).fill(1),misc=new Float32Array(SIGN.length*4);SIGN.forEach(([x,y,z,a],i)=>{im.setMatrixAt(i,mtx(x,y,z,a));misc.set([0,0,1,rnd()],i*4)});
+  g.setAttribute('iTint',new THREE.InstancedBufferAttribute(tint,3));g.setAttribute('iMisc',new THREE.InstancedBufferAttribute(misc,4));useArr(im,{inst:true});scene.add(im)}
+ self.__gassen=Object.fromEntries(Object.entries(L).map(([k,v])=>[k,v.length]));self.__gpos=L;
 }
+async function loadProps(){const loader=GL();
+ try{const hg=await loader.loadAsync('assets/props/horse.glb');const P_={};hg.scene.traverse(o=>{if(o.isMesh)P_[o.name.replace(/\.\d+$/,'')]=o.geometry});
+  for(const H of HORSES){const m=new THREE.MeshLambertMaterial({color:H.col,vertexColors:true});const add=(geo,parent,pos)=>{if(!geo)return;const me=new THREE.Mesh(geo,m);if(pos)me.position.copy(pos);me.castShadow=true;parent.add(me);return me};
+   add(P_.body,H.g);add(P_.neck,H.neck);add(P_.head,H.head);add(P_.tail,H.tail);
+   if(H.blanket&&P_.blanket){const bm=H.blanket.isMaterial?H.blanket:new THREE.MeshLambertMaterial({color:H.blanket});const me=new THREE.Mesh(P_.blanket,bm.clone());me.material.vertexColors=false;me.position.set(0,1.33,.05);me.castShadow=true;H.g.add(me)}}}
+ catch(e){console.warn('Pferd',e)}const LN={plaster:LAY.plaster,gplaster:LAY.gplaster,timber:LAY.timber,frame:LAY.frame,stone:LAY.stone,roof:LAY.roof,snow:LAY.snow,glass:LAY.glass,door:LAY.door,shutter:LAY.shutter};
+ for(const k in PROPL){const A=PROPL[k];if(!A.length)continue;
+  try{const g=await loader.loadAsync(`assets/props/${k}.glb`);g.scene.updateMatrixWorld(true);const parts=[];
+   g.scene.traverse(o=>{if(!o.isMesh)return;const geo=o.geometry.clone();geo.applyMatrix4(o.matrixWorld);const n=geo.attributes.position.count;const L_=LN[o.material.name.replace(/\.\d+$/,'')]??LAY.timber;
+    const gg=new THREE.BufferGeometry();for(const a of['position','normal','uv','color'])if(geo.attributes[a])gg.setAttribute(a,geo.attributes[a]);gg.setIndex(geo.index);gg.setAttribute('layer',new THREE.BufferAttribute(new Uint8Array(n).fill(L_),1));parts.push(gg)});
+   const base=parts.length>1?mergeGeometries(parts,false):parts[0];const im=new THREE.InstancedMesh(base,null,A.length);const tint=new Float32Array(A.length*3),misc=new Float32Array(A.length*4);
+   A.forEach(([x,y,z,th],i)=>{im.setMatrixAt(i,mtx(x,y,z,th));const v=.88+.24*rnd();tint.set([v,v*.97,v*.93],i*3);misc.set([0,0,1,rnd()],i*4)});
+   base.setAttribute('iTint',new THREE.InstancedBufferAttribute(tint,3));base.setAttribute('iMisc',new THREE.InstancedBufferAttribute(misc,4));useArr(im,{vc:!!base.attributes.color,inst:true});im.castShadow=true;scene.add(im)}
+  catch(e){console.warn('Requisit',k,e)}}}
 function lg(g,layer,uvs=1){g=g.index?g.toNonIndexed():g;const n=g.attributes.position.count;g.setAttribute('layer',new THREE.BufferAttribute(new Uint8Array(n).fill(layer),1));
  if(g.attributes.uv){const u=g.attributes.uv;for(let i=0;i<n;i++)u.setXY(i,u.getX(i)*uvs,u.getY(i)*uvs)}else g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));
  for(const k of Object.keys(g.attributes))if(!['position','normal','uv','layer'].includes(k))g.deleteAttribute(k);return g}
@@ -982,25 +988,15 @@ function cat(x,y,z,a,col){
  const tail=new THREE.Group();tail.position.set(0,.04,-.11);const tl=mesh(CYL,col,0,0,-.12,Math.PI/2-.15,0,0,.018,.26,.018);tail.add(tl);
  const g=grp([body,head,tail,...paws],x,y,z,a);LIFE.animals.push({k:'katze',g,head,tail,base:a,ph:rnd()*6});return g}
 // Pferd
+const HORSES=[];
 function horse(x,z,a,col,blanket){
- const y0=floorH(x,z),M=[];
- M.push(mesh(SPH,col,0,1.25,0,0,0,0,.36,.42,.88));
- for(const[s,f]of[[-1,1],[1,1],[-1,-1],[1,-1]]){M.push(mesh(CYL,col,s*.2,.62,f*.62,0,0,0,.075,1.2,.075),mesh(CYL,'#2a2420',s*.2,.07,f*.62,0,0,0,.085,.14,.085))}
- if(blanket)M.push(mesh(new THREE.BoxGeometry(1,1,1),blanket,0,1.5,-.05,0,0,0,.78,.12,.9));
- const neck=new THREE.Group();neck.position.set(0,1.45,.7);
- neck.add(mesh(CYL,col,0,.32,.12,.6,0,0,.17,.75,.2),mesh(new THREE.BoxGeometry(1,1,1),'#2a2018',0,.5,0,.6,0,0,.05,.6,.22));
- const head=new THREE.Group();head.position.set(0,.66,.38);neck.add(head);
- head.add(mesh(new THREE.BoxGeometry(1,1,1),col,0,-.05,.22,.9,0,0,.2,.56,.24),mesh(CON,col,.07,.2,0,0,0,0,.04,.14,.04),mesh(CON,col,-.07,.2,0,0,0,0,.04,.14,.04),
-  mesh(SPH,'#111',.105,.02,.1,0,0,0,.025,.025,.025),mesh(SPH,'#111',-.105,.02,.1,0,0,0,.025,.025,.025),mesh(SPH,'#3a3028',0,-.22,.42,0,0,0,.11,.1,.1));
- M.push(neck);
- const tail=new THREE.Group();tail.position.set(0,1.35,-.85);tail.add(mesh(CYL,'#2a2018',0,-.35,-.08,.25,0,0,.06,.75,.06));M.push(tail);
- const g=grp(M,x,y0,z,a);CIRC.push({x,z,r:.7},{x:x+Math.sin(a)*.8,z:z+Math.cos(a)*.8,r:.6},{x:x-Math.sin(a)*.8,z:z-Math.cos(a)*.8,r:.6});
- LIFE.animals.push({k:'pferd',g,neck,head,tail,ph:rnd()*6});return g}
-function cart(x,z,a){const y=floorH(x,z),wd=MAT.wood;const M=[mesh(new THREE.BoxGeometry(1,1,1),wd,0,.85,0,0,0,0,1.5,.12,2.4)];
- for(const s of[-1,1]){M.push(mesh(new THREE.BoxGeometry(1,1,1),wd,s*.72,1.1,0,0,0,0,.06,.45,2.4));const w=mesh(new THREE.TorusGeometry(.5,.06,6,16),'#3a2a1c',s*.85,.55,-.2,0,Math.PI/2,0);M.push(w);M.push(mesh(CYL,'#3a2a1c',s*.85,.55,-.2,0,0,Math.PI/2,.08,.12,.08))}
- for(const s of[-1,1])M.push(mesh(CYL,wd,s*.45,.7,1.9,Math.PI/2-.12,0,0,.04,1.6,.04));
- for(let i=0;i<4;i++)M.push(mesh(SPH,'#c8b48a',-.4+i*.27,1.05,-.6+(i%2)*.5,0,rnd(),0,.22,.18,.3));
- grp(M,x,y,z,a);CIRC.push({x,z,r:1.2},{x:x+Math.sin(a)*1,z:z+Math.cos(a)*1,r:1},{x:x-Math.sin(a)*1,z:z-Math.cos(a)*1,r:1})}
+ /* Pferdemodell (assets/props/horse.glb) wird in loadProps eingesetzt; hier nur Drehpunkte für die Animation */
+ const y0=floorH(x,z);const g=new THREE.Group();g.position.set(x,y0,z);g.rotation.y=a;scene.add(g);
+ const neck=new THREE.Group();neck.position.set(0,1.5,.7);g.add(neck);const head=new THREE.Group();head.position.set(0,.43,.3);neck.add(head);
+ const tail=new THREE.Group();tail.position.set(0,1.34,-.82);g.add(tail);
+ CIRC.push({x,z,r:.7},{x:x+Math.sin(a)*.8,z:z+Math.cos(a)*.8,r:.6},{x:x-Math.sin(a)*.8,z:z-Math.cos(a)*.8,r:.6});
+ HORSES.push({g,neck,head,tail,col,blanket});LIFE.animals.push({k:'pferd',g,neck,head,tail,ph:rnd()*6});return g}
+function cart(x,z,a){const y=floorH(x,z);PROPL.wagon.push([x,y,z,a-Math.PI/2]);CIRC.push({x,z,r:1.2},{x:x+Math.sin(a)*1.1,z:z+Math.cos(a)*1.1,r:1},{x:x-Math.sin(a)*1.1,z:z-Math.cos(a)*1.1,r:1})}
 {
  const HC=['#f2eee6','#b0642a','#8a4a22','#f2eee6','#3a2a22','#d9b07a'];
  const flock=(p,n,r)=>{for(let i=0;i<n;i++){const an=rnd()*6.3,rr=rnd()*r;chicken(p.x+Math.cos(an)*rr,p.z+Math.sin(an)*rr,HC[i%HC.length])}LIFE.animals.filter(a=>a.k==='huhn').slice(-n).forEach(a=>{a.ax=p.x;a.az=p.z;a.r=r})};
@@ -1451,7 +1447,7 @@ function staticBatch(){const ex=new Map();let cat='';const add=o=>{if(o)ex.set(o
    const byM=new Map(),mk=mt=>[mt.type,mt.color&&mt.color.getHexString(),mt.map?mt.map.uuid:'',mt.emissive?mt.emissive.getHexString():'',mt.side,mt.transparent].join('/');ms.forEach(o=>{const k=mk(o.material);(byM.get(k)||byM.set(k,[]).get(k)).push(o)});const inv=N.matrixWorld.clone().invert();
    {const L=ms.filter(o=>o.material.isMeshLambertMaterial&&!o.material.map&&!o.material.transparent);if(L.length>1){const gs=L.map(o=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(inv.clone().multiply(o.matrixWorld));for(const k of Object.keys(g.attributes))if(!['position','normal'].includes(k))g.deleteAttribute(k);const c=o.material.color,e=o.material.emissive||{r:0,g:0,b:0},n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([c.r+e.r*.5,c.g+e.g*.5,c.b+e.b*.5],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g});
      let mg=null;try{mg=mergeGeometries(gs,false)}catch(e){}if(mg){const m=new THREE.Mesh(mg,ANIMM);m.castShadow=L[0].castShadow;N.add(m);L.forEach(o=>o.parent.remove(o));L.forEach(o=>byM.forEach(v=>{const i=v.indexOf(o);if(i>=0)v.splice(i,1)}))}}}
-   for(const [mk_,L] of byM){const mt=L[0].material;if(L.length<2)continue;const gs=L.map(o=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(inv.clone().multiply(o.matrixWorld));for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g});
+   for(const [mk_,L] of byM){if(L.length<2)continue;const mt=L[0].material;const gs=L.map(o=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(inv.clone().multiply(o.matrixWorld));for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g});
     let mg;try{mg=mergeGeometries(gs,false)}catch(e){mg=null}if(!mg)continue;const m=new THREE.Mesh(mg,mt);m.castShadow=L[0].castShadow;N.add(m);L.forEach(o=>o.parent.remove(o))}}}
  scene.updateMatrixWorld(true);const cand=[];
  scene.traverse(o=>{if(o.constructor!==THREE.Mesh||!o.visible||Array.isArray(o.material)||!o.material.isMeshLambertMaterial||o.userData.dyn)return;
@@ -1889,7 +1885,7 @@ st.quality=q0;document.querySelectorAll('#qsel button').forEach(b=>b.setAttribut
 camera.position.set(P.x,P.y,P.z);
 (async()=>{
  try{await Promise.race([document.fonts.load('700 40px Alegreya'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
- await loadTextures(matchMedia('(pointer:coarse)').matches);await loadKK();await loadNPCs();await loadExtras();setupWorkplaces();spawnPeople();spawnWalkers();await loadHouses();await loadLandmarks();try{st.batched=staticBatch()}catch(e){console.warn('Batch',e)}applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();{const sv=loadSave();if(sv&&sv.t){const b=$('goOn');b.hidden=false;b.disabled=false;b.textContent=`Fortsetzen (${sv.t.length}/${TASKS.length} Aufträge)`;b.onclick=()=>{b.dataset.use='1';$('go').onclick()};$('go').textContent='Neu beginnen'}}
+ await loadTextures(matchMedia('(pointer:coarse)').matches);await loadKK();await loadNPCs();await loadExtras();setupWorkplaces();spawnPeople();spawnWalkers();await loadHouses();await loadProps();await loadLandmarks();try{st.batched=staticBatch()}catch(e){console.warn('Batch',e)}applyQuality(st.quality);setLoad('Bereit.');$('go').disabled=false;$('go').focus();{const sv=loadSave();if(sv&&sv.t){const b=$('goOn');b.hidden=false;b.disabled=false;b.textContent=`Fortsetzen (${sv.t.length}/${TASKS.length} Aufträge)`;b.onclick=()=>{b.dataset.use='1';$('go').onclick()};$('go').textContent='Neu beginnen'}}
 })();
 requestAnimationFrame(frame);
 if(location.hash==='#dev')window.__k={P,st,HLOD,lodUpdate,applyQuality,DETAIL,HDEF,WALLS,TOWERS,GATES,PROCL,CH,RH,CHP,BRG,TOWN,RV,CASTLE,HOUSES,INTER,openMap,drawMap,QUARTERS,groundH,riverDist,scene,renderer,HCH,BOX,CIRC,NPCS,onBridge,enterRoom,ROOMS,KIDS,GROUPS,EXTRA,quarterAt,inPoly,corners,obbHit,AU,auInit,auUpdate,LIFE,STREETS,SP,PLAZA,TASKS,TOWERS};
