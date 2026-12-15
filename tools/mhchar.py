@@ -126,9 +126,11 @@ def make_character(L, bake=True):
     skin = mat('skin_' + L.get('skin', '#d6a07e'), hexcol(L.get('skin', '#d6a07e')), .55)
     neckZ = J['joint-neck'][2]
     hands = [J['joint-l-hand'], J['joint-r-hand']]
+    mitts = L.get('mitts', True)
     def keep_body(Q):
         k = Q[:, 2] > neckZ - .07
-        for h in hands: k |= np.linalg.norm(Q - h, axis=1) < .13
+        if not mitts:
+            for h in hands: k |= np.linalg.norm(Q - h, axis=1) < .13
         if L.get('bare_forearm'):
             for s in 'lr':
                 e = J[f'joint-{s}-elbow']; h = J[f'joint-{s}-hand']
@@ -157,6 +159,24 @@ def make_character(L, bake=True):
         C *= (1 + .025 * g)[:, None]
         return C
     paint(body, skinpaint); objs.append(body)
+    if mitts:
+        # Fäustlinge statt gespreizter Finger: Ellipsoid über die Hand (PCA der Hand-Vertices) mit Bündchen
+        mc = L.get('mitt', random.choice(['#7a6248', '#8a4a3a', '#5a6a7a', '#9a8a6a', '#6a5a48']))
+        mm = mat('mitt_' + mc, hexcol(mc), .95)
+        for s_ in 'lr':
+            h = np.array(J[f'joint-{s_}-hand']); e = np.array(J[f'joint-{s_}-elbow']); dv = (h - e) / np.linalg.norm(h - e)
+            Pb = R.P; sel = Pb[(np.linalg.norm(Pb - h, axis=1) < .16) & (((Pb - h) @ dv) > -.005)]
+            if len(sel) < 20: continue
+            c = sel.mean(0); U, S_, Vt = np.linalg.svd(sel - c, full_matrices=False)
+            ext = np.array([np.percentile(np.abs((sel - c) @ Vt[i]), 96) for i in range(3)])
+            ext = np.maximum(ext * np.array([.92, .72, 1.0]), [.032, .028, .02]) + .004
+            ext[0] = min(ext[0], .095)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=1)
+            mo = bpy.context.active_object; mo.name = 'mitt_' + s_
+            M = Matrix([list(Vt[0] * ext[0]), list(Vt[1] * ext[1]), list(Vt[2] * ext[2])]).transposed()
+            for v in mo.data.vertices: v.co = Vector(c) + M @ v.co
+            for o_ in (mo,):
+                o_.data.materials.clear(); o_.data.materials.append(mm); o_['wsrc'] = 'body'; smooth(o_); objs.append(o_)
     # Wimpern
     lash = mat('lash', hexcol('#1a1410'), .9)
     objs.append(R.mesh('helper-l-eyelashes-1', 'lash', lash, faces=R.groups['helper-l-eyelashes-1'] + R.groups['helper-l-eyelashes-2'] + R.groups['helper-r-eyelashes-1'] + R.groups['helper-r-eyelashes-2']))
@@ -297,7 +317,7 @@ def make_character(L, bake=True):
             best = L0
             for t in trees:
                 hit = t.ray_cast(_V((cx, cy, z)) + d * 1.5, -d)
-                if hit[0] is not None: best = max(best, (hit[0] - _V((cx, cy, z))).length + .012)
+                if hit[0] is not None: best = max(best, (hit[0] - _V((cx, cy, z))).length + .028)
             nv.append((cx + d.x * best, cy + d.y * best, z))
         verts = nv
         me = bpy.data.meshes.new('apron'); me.from_pydata(verts, [], faces); ap = bpy.data.objects.new('apron', me); bpy.context.collection.objects.link(ap)
@@ -442,6 +462,8 @@ def export_rigged(objs, R, name, path, ratio=.45, kid=False, clips=None, samples
         # jedes Teil für sich verkleinern: so fallen dünne Teile (Beine, Schuhe) nicht in sich zusammen
         RAT = {'body': .5, 'shirt': .42, 'skirt': .5, 'beard': .35, 'hair': .6, 'eye': .3, 'Torus': .35, 'robe': .45, 'tunic': .45, 'cloak': .45, 'hood': .5, 'hat': .55, 'cap': .55, 'fur': .5, 'coat': .45, 'dress': .45}
         for ob in objs:
+            if ob.name.lower().startswith(('shirt', 'tunic', 'dress', 'robe', 'coat', 'top')):
+                md = ob.modifiers.new('sm', 'SMOOTH'); md.factor = .8; md.iterations = 14; apply_all(ob); inflate(ob, .012)   # keine Körperdetails unter dem Stoff
             r = next((v for k, v in RAT.items() if ob.name.lower().startswith(k.lower())), 1.0)
             if r >= 1 or len(ob.data.polygons) < 300: continue
             md = ob.modifiers.new('dec', 'DECIMATE'); md.ratio = r; md.use_collapse_triangulate = True

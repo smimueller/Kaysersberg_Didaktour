@@ -235,9 +235,9 @@ def ground_floor(B, side, kind, seed, tor=False, lod=False, back=False):
     if not lod:
         for a in (0, L):                                               # Eckquader im Wechsel lang/kurz
             for k in range(5):
-                lng = .62 if k % 2 == 0 else .36
+                lng = .5 if k % 2 == 0 else .3
                 aa = a + (lng / 2 if a == 0 else -lng / 2)
-                W.box(aa, .65 + k * .5 + .24, .02, lng, .46, .05, 'stone')
+                W.box(aa, .65 + k * .5 + .24, .006, lng, .44, .025, 'stone')
     if back: return
     n = tiles(L); bw = L / n
     for k in range(n):

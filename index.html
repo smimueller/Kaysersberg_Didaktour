@@ -475,11 +475,14 @@ function refreshArr(){for(const k in AMC)delete AMC[k];for(const[m,o]of ARRM)m.m
 }
 
 /* ---------- Straßen ---------- */
-const GATES=[{n:'Obertor',x:-287,z:-131},{n:'Untertor',x:208.4,z:29.6},{n:'Burgtor',x:-90,z:-37},{n:'Rebtor',x:112,z:-46.3}];
+const BURGMAUER=[[-4,-41.8],[-18,-70],[-38,-101.5],[-58,-129],[-74,-149],[-80,-153]];
+const GATES=[{n:'Obertor',x:-287,z:-131},{n:'Untertor',x:208.4,z:29.6},{n:'Burgtor',x:-12,z:-41.45},{n:'Rebtor',x:112,z:-46.3}];
 const STREETS=[
  {n:'Hauptstraße',w:5.2,p:[[380,62],[290,42],[208,30],[167,38],[120,28],[60,20],[-20,15],[-60,11],[-111,-11],[-139,-30],[-167,-67],[-181,-94],[-189,-110.5]]},
  {n:'Hauptstraße',w:4.6,p:[[-214,-120.5],[-250,-131],[-287,-131],[-340,-136],[-470,-140]]},
- {n:'Burgweg',w:3,p:[[-62,10],[-88,-18],[-90,-37],[-95,-60],[-80,-90],[-100,-120],[-93,-145]],f:1},
+ {n:'Burggässchen',w:3,p:[[-38,-8],[-31,-24],[-16,-35],[-12,-41.45]]},
+ {n:'Burgweg',w:2.4,p:[[-12,-41.45],[-14.5,-47],[-21,-69],[-41,-100],[-61,-127],[-74,-141],[-84,-140],[-93,-141],[-93,-145]],f:1,stairs:1},
+ {n:'Alte Burggasse',w:2.7,p:[[-62,10],[-88,-18],[-90,-30]]},
  {n:'Badgasse',w:3.3,p:[[-139,-30],[-160,-5],[-155,45],[-135,85],[-115,110],[-100,135]]},
  {n:'Schmiedgasse',w:3.3,p:[[-181,-94],[-175,-125],[-170,-138]]},
  {n:'Rampartgasse',w:3.3,p:[[-115,128],[-56,150],[28,186],[104,212],[150,232]]},
@@ -510,6 +513,7 @@ const STREETS=[
  {n:'Hofgasse',w:2.4,p:[[-232,-82],[-262,-86],[-263,-104]]},
  {n:'Brunnengässchen',w:2.3,p:[[-228,2],[-258,12],[-266,28]]},
 ];
+function nearBurg(x,z,m){const s=STREETS.find(q=>q.n==='Burgweg');const L=[BURGMAUER,s?s.p0||s.p:[]];for(const P of L)for(let i=0;i<P.length-1;i++)if(distSeg(x,z,P[i],P[i+1])<m)return true;return false}
 for(const s of STREETS){s.p0=s.p;const q=[s.p[0]];let acc=0;const amp=s.f?.4:Math.min(1.1,s.w*.22),ph=s.p[0][0]*.13+s.p[0][1]*.07;
  for(let i=0;i<s.p.length-1;i++){const A=s.p[i],B=s.p[i+1],L=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.max(1,Math.round(L/7)),nx=-(B[1]-A[1])/L,nz=(B[0]-A[0])/L;
   for(let k=1;k<=n;k++){const t=k/n,d=acc+L*t;const off=k<n?amp*Math.sin(Math.PI*t)*(Math.sin(d*.09+ph)*.7+Math.sin(d*.23+ph*2)*.3):0;q.push([A[0]+(B[0]-A[0])*t+nx*off,A[1]+(B[1]-A[1])*t+nz*off])}acc+=L}
@@ -530,6 +534,21 @@ function streetClear(x,z,m=0.3){for(const s of STREETS)for(let i=0;i<s.p.length-
    if(i>0){const k=i*2;ix.push(k-2,k,k-1,k-1,k,k+1)}if(i<pts.length-1)v+=Math.hypot(pts[i+1][0]-p[0],pts[i+1][1]-p[1])});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('across',new THREE.Float32BufferAttribute(ac,1));g.setIndex(ix);g.computeVertexNormals();
   const m=new THREE.Mesh(g);useArr(m,{layer:LAY.street,street:!s.f});m.material.polygonOffset=true;m.material.polygonOffsetFactor=-2;m.receiveShadow=true;scene.add(m)}
+ // Burgstiege: Steinstufen entlang der Burgmauer vom Burgtor hinauf zur Reichsburg
+ for(const s of STREETS){if(!s.stairs)continue;const T=[],SN=[];const P0=s.p0;let last=null;
+  for(let i=0;i<P0.length-1;i++){const a=P0[i],b=P0[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L/.2),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,ang=Math.atan2(ux,uz);
+   for(let k=0;k<=n;k++){const x=a[0]+ux*L*k/n,z=a[1]+uz*L*k/n,h=Math.max(0,groundH(x,z));
+    if(!last){last={x,z,h};continue}
+    if(h-last.h>=.17||Math.hypot(x-last.x,z-last.z)>2.6){const mx=(x+last.x)/2,mz=(z+last.z)/2,dp=Math.hypot(x-last.x,z-last.z)+.06;T.push([mx,h,mz,ang,dp]);if(rnd()<.75)SN.push([mx,h,mz,ang,dp]);last={x,z,h}}}}
+  const mkI=(L,geo,lay,dy)=>{if(!L.length)return;const g=lg(geo,lay,1);const im=new THREE.InstancedMesh(g,null,L.length);const tint=new Float32Array(L.length*3),misc=new Float32Array(L.length*4);
+   L.forEach(([x,h,z,a,dp],i)=>{im.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(x,h+dy,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),a+R(-.03,.03)),new THREE.Vector3(1,1,dp)));const v=.85+.25*rnd();tint.set([v,v*.97,v*.94],i*3);misc.set([0,0,1,rnd()],i*4)});
+   g.setAttribute('iTint',new THREE.InstancedBufferAttribute(tint,3));g.setAttribute('iMisc',new THREE.InstancedBufferAttribute(misc,4));useArr(im,{inst:true});im.receiveShadow=true;scene.add(im)};
+  mkI(T,new THREE.BoxGeometry(2.2,.55,1).translate(0,-.25,0),LAY.ashlar,0);
+  mkI(SN,new THREE.BoxGeometry(1.7,.05,.92),LAY.snow,.03);
+  // Wangen aus Bruchstein an der Außenseite
+  const W=[];for(let i=0;i<T.length;i+=3){const[x,h,z,a,dp]=T[i];W.push([x+Math.cos(a)*1.25,h,z-Math.sin(a)*1.25,a,dp*3])}
+  mkI(W,new THREE.BoxGeometry(.35,.75,1).translate(0,-.05,0),LAY.masonry,0);
+  self.__stairs=T.length}
  const[px1,px2,pz1,pz2]=PLAZA;const pg=(w,h)=>{const g=new THREE.PlaneGeometry(w,h);const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w,u.getY(i)*h);return g};
  const mk=new THREE.Mesh(pg(px2-px1,pz2-pz1+14));useArr(mk,{layer:LAY.cobble,forceStd:false});
  mk.rotation.x=-Math.PI/2;mk.position.set((px1+px2)/2,0.075,(pz1+pz2)/2-7);mk.receiveShadow=true;scene.add(mk);
@@ -563,7 +582,7 @@ function gateTower(g,ang,label){LK='walls';g.ang=ang;const W=4.4,P=2.6,D=7,H=13;
  LK='';lamp(g.x+(W/2+P+0.3)*c*0,3.6,g.z,true);
 }
 {
- wallLine(TOWN,GATES);wallLine([[-134,-131],[-117,-145],[-105,-157]],[]);
+ wallLine(TOWN,GATES);wallLine([[-134,-131],[-117,-145],[-105,-157]],[]);wallLine(BURGMAUER,[]);roundTower(-38,-101.5,2.8,9);roundTower(-80,-153,3,10);
  TOWERNAMES.push(...[[-208,130,'Kesslerturm',4,15],[-294,40,'Pfaffenturm',3.4,13],[162,-48,'Hexenturm',3.8,15],[104,228,'Spitalturm',3.6,14],[199,-39],[194,146],[162,262],[28,202],[-56,165],[-306,-39],[-292,-122],[-282,-140],[-250,-159],[-176,-141],[-132,-34],[46,-44],[-259,100],[-134,-131]]);
  TOWERNAMES.forEach(([x,z,n,r,h])=>roundTower(x,z,r||3.2,h||12,n));roundTower(-117,-145,3,10);
  for(const g of GATES){let best=1e9,u=[1,0];for(let i=0;i<TOWN.length-1;i++){const d=distSeg(g.x,g.z,TOWN[i],TOWN[i+1]);if(d<best){best=d;const dx=TOWN[i+1][0]-TOWN[i][0],dz=TOWN[i+1][1]-TOWN[i][1],l=Math.hypot(dx,dz);u=[dx/l,dz/l]}}gateTower(g,Math.atan2(-u[1],u[0]),g.n)}
@@ -843,17 +862,17 @@ function lg(g,layer,uvs=1){g=g.index?g.toNonIndexed():g;const n=g.attributes.pos
 /* ---------- Ecktürmchen an freien Hausecken ---------- */
 {
  const tur=fl=>{const h=2.8*fl+.4,parts=[];
-  const body=new THREE.CylinderGeometry(1.05,1.05,h,8,1,true);body.translate(0,3.2+h/2,0);parts.push(lg(body,LAY.wplaster,4));
+  const body=new THREE.CylinderGeometry(1.05,1.05,h,8,1,true);body.translate(0,3.2+h/2,0);parts.push(lg(body,LAY.plaster,4));
   const cor=new THREE.ConeGeometry(1.05,1.3,8,1,true);cor.rotateX(Math.PI);cor.translate(0,3.2-.65,0);parts.push(lg(cor,LAY.stone,2));
   const rf=new THREE.ConeGeometry(1.3,4.2,8);rf.translate(0,3.2+h+2.1,0);parts.push(lg(rf,LAY.slate,3));
   for(let f=0;f<fl;f++)for(let k=0;k<8;k+=2){const a=k/8*Math.PI*2+Math.PI/8;const w=new THREE.BoxGeometry(.5,.95,.06);w.translate(0,0,1.06);w.rotateY(a);w.translate(0,3.2+f*2.8+1.5,0);parts.push(lg(w,LAY.glass,1))}
   const bt=new THREE.TorusGeometry(1.07,.08,4,8);bt.rotateX(Math.PI/2);bt.translate(0,3.2+.05,0);parts.push(lg(bt,LAY.timber,1));
   return mergeGeometries(parts)};
  const T={2:[],3:[]};const clear=(x,z)=>{for(const o of HOUSES)if(Math.abs(o.x-x)<14&&Math.abs(o.z-z)<14){const dx=x-o.x,dz=z-o.z,c=Math.cos(o.a),s_=Math.sin(o.a);const lx=dx*c-dz*s_,lz=dx*s_+dz*c;if(Math.abs(lx)<o.hx+.2&&Math.abs(lz)<o.hz+.2)return false}return true};
- for(const h of ROWH){if(h.fl<2||rnd()>.45)continue;for(const sd of[1,-1]){const side=rel(h,0,sd*(h.w/2+1.2));if(!clear(side.x,side.z))continue;if(!streetClear(side.x,side.z,-1))continue;
-   const p=rel(h,h.d/2+.25,sd*(h.w/2-.55));T[h.fl].push([p.x,Math.max(0,groundH(h.x,h.z)),p.z,h.a,h.lit?1:0]);break}}
+ for(const h of ROWH){if(h.fl<2||rnd()>.16||h.w<7)continue;for(const sd of[1,-1]){const side=rel(h,0,sd*(h.w/2+1.2));if(!clear(side.x,side.z))continue;if(!streetClear(side.x,side.z,-1))continue;
+   const p=rel(h,h.d/2+.36*h.fl+.55,sd*(h.w/2-.75));T[h.fl].push([p.x,Math.max(0,groundH(h.x,h.z)),p.z,h.a,h.lit?1:0,h.ci]);break}}
  for(const fl of[2,3]){const L=T[fl];if(!L.length)continue;const g=tur(fl);const im=new THREE.InstancedMesh(g,null,L.length);const tint=new Float32Array(L.length*3).fill(1),misc=new Float32Array(L.length*4);
-  L.forEach(([x,y,z,a,lit],i)=>{im.setMatrixAt(i,mtx(x,y,z,a));misc.set([lit,0,1,i*.37%1],i*4)});g.setAttribute('iTint',new THREE.InstancedBufferAttribute(tint,3));g.setAttribute('iMisc',new THREE.InstancedBufferAttribute(misc,4));
+  L.forEach(([x,y,z,a,lit,ci],i)=>{im.setMatrixAt(i,mtx(x,y,z,a));misc.set([lit,0,1,i*.37%1],i*4);const c=new THREE.Color(COLS[ci||0]);tint.set([c.r,c.g,c.b],i*3)});g.setAttribute('iTint',new THREE.InstancedBufferAttribute(tint,3));g.setAttribute('iMisc',new THREE.InstancedBufferAttribute(misc,4));
   useArr(im,{inst:true});im.castShadow=true;scene.add(im)}
 }
 /* ---------- Brückenkapelle ---------- */
@@ -1346,7 +1365,7 @@ async function loadKK(){
  const vine=(x,z)=>x>-12&&x<232&&z<-48&&z>-215;
  const castleHill=(x,z)=>x>-160&&x<-12&&z<-58&&z>-240;
  for(let i=0,c=0;i<9000&&c<700;i++){const castle=i%3===0;const x=castle?R(-160,-12):R(-470,430),z=castle?R(-240,-58):R(-330,340);
-  if(inPoly(x,z,TOWN)||wallDist(x,z)<12)continue;if(vine(x,z))continue;if(riverDist(x,z)<10)continue;if(Math.hypot(x-CASTLE.x,z-CASTLE.z)<28)continue;if(!streetClear(x,z,3))continue;
+  if(inPoly(x,z,TOWN)||wallDist(x,z)<12||nearBurg(x,z,6))continue;if(vine(x,z))continue;if(riverDist(x,z)<10)continue;if(Math.hypot(x-CASTLE.x,z-CASTLE.z)<28)continue;if(!streetClear(x,z,3))continue;
   if(x>230&&z>-60&&z<300&&rnd()<.75)continue;if(!castleHill(x,z)&&rnd()<.35)continue;
   const k=pick(['tree_single_A','tree_single_B','trees_B_medium','tree_single_A']);T[k].push([x,groundH(x,z)-.2,z,rnd()*6,k==='trees_B_medium'?R(4.5,6):R(5.5,8)]);c++}
  // Mischwald der gemäßigten Zone: kahle Laubbäume (Zweig-Karten) und Nadelbäume aus trees.glb
@@ -1364,7 +1383,7 @@ async function loadKK(){
    const base={fir:1,spruce:1,pine:1,beech:1,beech2:1,oak:1,chestnut:1,walnut:1,fruit:1}[k];add(k,x,z,base*R(.75,1.2))}
   // Kopfweiden am Fluss außerhalb der Stadt, Haselbüsche am Waldrand, Linde am Kirchplatz, Obst- und Nussbäume in den Gärten
   for(let i=0,c=0;i<4000&&c<34;i++){const x=R(-470,430),z=R(-330,340),d=riverDist(x,z);if(d<5||d>8.5||inPoly(x,z,TOWN)||wallDist(x,z)<10||!streetClear(x,z,2))continue;add('willow',x,z,R(.85,1.15));c++}
-  for(let i=0,c=0;i<5000&&c<90;i++){const x=R(-175,0),z=R(-255,-45);if(castleHill(x,z)&&rnd()<.6)continue;if(inPoly(x,z,TOWN)||wallDist(x,z)<8||vine(x,z)||!streetClear(x,z,1.5)||riverDist(x,z)<6||Math.hypot(x-CASTLE.x,z-CASTLE.z)<26)continue;add('hazel',x,z,R(.8,1.3));c++}
+  for(let i=0,c=0;i<5000&&c<90;i++){const x=R(-175,0),z=R(-255,-45);if(castleHill(x,z)&&rnd()<.6)continue;if(inPoly(x,z,TOWN)||wallDist(x,z)<8||nearBurg(x,z,5)||vine(x,z)||!streetClear(x,z,1.5)||riverDist(x,z)<6||Math.hypot(x-CASTLE.x,z-CASTLE.z)<26)continue;add('hazel',x,z,R(.8,1.3));c++}
   const inHouse=(x,z,m)=>HOUSES.some(h=>{const c=Math.cos(h.a||0),s_=Math.sin(h.a||0),dx=x-h.x,dz=z-h.z,lx=dx*c-dz*s_,lz=dx*s_+dz*c;return Math.abs(lx)<h.hx+m&&Math.abs(lz)<h.hz+m});
   const freeAt=(x,z,m)=>!inHouse(x,z,m)&&streetClear(x,z,m)&&!CIRC.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+m);
   {let best=null;for(let i=0;i<300&&!best;i++){const x=CH.cx-30+R(-10,10),z=CH.cz+R(-14,14);if(freeAt(x,z,3.5))best=[x,z]}if(best){add('linden',best[0],best[1],1.05);CIRC.push({x:best[0],z:best[1],r:.55});addBox(best[0],best[1],0,.4,.4)}}
@@ -1379,7 +1398,7 @@ async function loadKK(){
 }
 /* Reben */
 {
- const P=[];for(let z=-54;z>-205;z-=3.2)for(let x=-10;x<228;x+=2.3){if(Math.hypot(x-CASTLE.x,z-CASTLE.z)<34)continue;if(inPoly(x,z,TOWN)||wallDist(x,z)<6)continue;if(!streetClear(x,z,1.2))continue;if(rnd()<.08)continue;P.push([x,groundH(x,z),z])}
+ const P=[];for(let z=-54;z>-205;z-=3.2)for(let x=-10;x<228;x+=2.3){if(Math.hypot(x-CASTLE.x,z-CASTLE.z)<34)continue;if(inPoly(x,z,TOWN)||wallDist(x,z)<6||nearBurg(x,z,4))continue;if(!streetClear(x,z,1.2))continue;if(rnd()<.08)continue;P.push([x,groundH(x,z),z])}
  // Rebstock im Winter: knorriger Stamm, Kordonarme am Draht, Pfahl – sehr sparsam an Dreiecken
  const cyl=(r1,r2,h,x,y,z,rx,rz,col)=>{const g=new THREE.CylinderGeometry(r1,r2,h,3,1,true);g.rotateZ(rz);g.rotateX(rx);g.translate(x,y,z);const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++)c.set(col,i*3);g.setAttribute('color',new THREE.BufferAttribute(c,3));g.deleteAttribute('uv');return g};
  const vg=mergeGeometries([cyl(.028,.04,.8,0,.4,0,.06,.05,[.2,.14,.1]),cyl(.016,.022,1.05,-.5,.83,0,0,Math.PI/2-.12,[.24,.17,.12]),cyl(.016,.022,1.05,.5,.83,0,0,-Math.PI/2+.12,[.24,.17,.12]),
