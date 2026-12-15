@@ -147,6 +147,14 @@ def make_character(L, bake=True):
             C *= 1 - ch[:, None] * np.array([0, .12, .1]) * L.get('rosy', 1)
         nose = np.exp(-((Q[:, 0] / .012) ** 2 + ((Q[:, 2] - (eyeZ - .045)) / .012) ** 2)) * (Q[:, 1] < eyeY - .03)
         C *= 1 - nose[:, None] * np.array([0, .1, .08])
+        for s in (-1, 1):
+            so = np.exp(-(((Q[:, 0] - s * .033) / .02) ** 2 + ((Q[:, 2] - (eyeZ + .004)) / .012) ** 2)) * (Q[:, 1] < eyeY + .01)
+            C *= 1 - so[:, None] * np.array([.1, .14, .1]) * L.get('tired', 1)
+        if L.get('gender', 1) > .5 and not L.get('beard') and L.get('age', .5) > .25:
+            st = sstep(eyeZ - .06, eyeZ - .09, Q[:, 2]) * sstep(neckZ - .02, neckZ + .03, Q[:, 2]) * (Q[:, 1] < R.headCY + .01)
+            C *= 1 - st[:, None] * np.array([.1, .1, .06])
+        g = np.sin(Q[:, 0] * 310) * np.sin(Q[:, 1] * 270) * np.sin(Q[:, 2] * 290)
+        C *= (1 + .025 * g)[:, None]
         return C
     paint(body, skinpaint); objs.append(body)
     # Wimpern
@@ -256,17 +264,45 @@ def make_character(L, bake=True):
             pu = bpy.context.active_object; pu.scale = (.8, .45, 1.1); pu.data.materials.append(mat('leder', hexcol('#3a2414'), .55)); smooth(pu); objs.append(pu)
     if L.get('apron'):
         am = mat('apron_' + L['apron'], hexcol(L['apron']), .95)
-        def apm(Q):
-            a = np.arctan2(Q[:, 1] - cy, Q[:, 0] - cx)
-            return 1 - sstep(.75, 1.0, np.abs(a + math.pi / 2))
-        ap = shell(R, 'helper-skirt', 'apron', am, apm, .03, inner=-.01, solid=0)
-        for v in ap.data.vertices:
-            t = (zt - v.co.z) / (zt - zb)
-            v.co.z = zt - t * (zt - (hem + (.12 if long_ else .0)))
-            a = math.atan2(v.co.y - cy, v.co.x - cx)
-            f = 1 + t * (.1 * (1 if long_ else .5)) + .01
-            v.co.x = cx + (v.co.x - cx) * f; v.co.y = cy + (v.co.y - cy) * f - .004
-        ap.data.update(); add_mod(ap, 'SOLIDIFY', thickness=.004, offset=-1); apply_all(ap); objs.append(ap)
+        SV = np.array([(o.matrix_world @ v.co)[:] for o in objs if o.type == 'MESH' and o.name.split('.')[0] not in ('body', 'head', 'apron') for v in o.data.vertices] or [v.co[:] for v in sk.data.vertices])
+        SV = SV[(SV[:, 2] < kneeZ + .55) & (SV[:, 2] > .02)]
+        top = SV[:, 2].max() - .02; bot = (hem + (.12 if long_ else .0))
+        def radius_at(z, ang):
+            band = SV[np.abs(SV[:, 2] - z) < .06]
+            if len(band) < 4: band = SV
+            a = np.arctan2(band[:, 1] - cy, band[:, 0] - cx); r = np.hypot(band[:, 0] - cx, band[:, 1] - cy)
+            m = np.abs((a - ang + np.pi) % (2 * np.pi) - np.pi) < .5
+            return (r[m].max() if m.any() else r.max())
+        NU, NV = 9, 12; hw = .17 if long_ else .14; verts = []; faces = []
+        for j in range(NV + 1):
+            z = top - (top - bot) * j / NV
+            for i in range(NU + 1):
+                xo = -hw + 2 * hw * i / NU
+                rr = radius_at(z, -math.pi / 2) + .03 + .02 * j / NV
+                ang = -math.pi / 2 + math.asin(max(-.95, min(.95, xo / rr)))
+                verts.append((cx + math.cos(ang) * rr, cy + math.sin(ang) * rr - .004 * math.sin(j * 1.3) * (j > 0), z))
+        for j in range(NV):
+            for i in range(NU):
+                k = j * (NU + 1) + i; faces.append((k, k + 1, k + NU + 2, k + NU + 1))
+        from mathutils.bvhtree import BVHTree
+        from mathutils import Vector as _V
+        dg = bpy.context.evaluated_depsgraph_get(); trees = []
+        for o in bpy.context.scene.objects:
+            if o.type == 'MESH' and not o.name.lower().startswith(('body', 'base', 'apron', 'eye', 'helper')):
+                try: trees.append(BVHTree.FromObject(o, dg))
+                except Exception: pass
+        nv = []
+        for (x, y, z) in verts:
+            dx, dy = x - cx, y - cy; L0 = math.hypot(dx, dy) or 1; d = _V((dx / L0, dy / L0, 0))
+            best = L0
+            for t in trees:
+                hit = t.ray_cast(_V((cx, cy, z)) + d * 1.5, -d)
+                if hit[0] is not None: best = max(best, (hit[0] - _V((cx, cy, z))).length + .012)
+            nv.append((cx + d.x * best, cy + d.y * best, z))
+        verts = nv
+        me = bpy.data.meshes.new('apron'); me.from_pydata(verts, [], faces); ap = bpy.data.objects.new('apron', me); bpy.context.collection.objects.link(ap)
+        ap['wsrc'] = 'helper-skirt'; me.materials.append(am); smooth(ap)
+        add_mod(ap, 'SOLIDIFY', thickness=.004, offset=-1); apply_all(ap); objs.append(ap)
     if L.get('cloak'):
         cm_ = mat('cloak_' + L['cloak'], hexcol(L['cloak']), .9)
         def backm(Q):
@@ -378,10 +414,18 @@ def one_material(o):
             c = mix[0].inputs['A'].default_value if mix else b.inputs['Base Color'].default_value
             base.append(tuple(c)[:3])
         except Exception: base.append((1, 1, 1))
+    names = [m.name for m in me.materials]
     for poly in me.polygons:
-        bc = base[poly.material_index] if poly.material_index < len(base) else (1, 1, 1)
+        mi = poly.material_index; bc = base[mi] if mi < len(base) else (1, 1, 1); nm = names[mi] if mi < len(names) else ''
+        cloth = not any(nm.startswith(k) for k in ('skin', 'eye', 'lash', 'hair', 'helm', 'boot'))
         for li in poly.loop_indices:
-            c = col.data[li].color; col.data[li].color = (c[0] * bc[0], c[1] * bc[1], c[2] * bc[2], 1)
+            c = col.data[li].color; f = 1.0
+            if cloth:
+                p = me.vertices[me.loops[li].vertex_index].co
+                f *= 1 + .05 * math.sin(p.x * 97 + p.z * 41) * math.sin(p.y * 83 + p.z * 59) + .035 * math.sin(p.z * 420) * math.sin(p.x * 380)
+                if p.z < .4: f *= .72 + .28 * (p.z / .4)  # Saum: Schneematsch und Schmutz
+            if cloth: c = [max(.55, c[0]), max(.55, c[1]), max(.55, c[2])]
+            col.data[li].color = (c[0] * bc[0] * f, c[1] * bc[1] * f, c[2] * bc[2] * f, 1)
     for poly in me.polygons: poly.material_index = 0
     me.materials.clear()
     m = bpy.data.materials.new('char'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
@@ -395,9 +439,16 @@ def export_rigged(objs, R, name, path, ratio=.45, kid=False, clips=None, samples
         if o.modifiers: apply_all(o)
     rig.assign_weights(objs, R)
     o = finish(objs, name, bake=True, samples=samples)
+    am = [i for i, m in enumerate(o.data.materials) if m and m.name.startswith('apron_')]
+    if am:
+        o['apron_verts'] = sorted({vi for p in o.data.polygons if p.material_index in am for vi in p.vertices})
     one_material(o)
     if ratio < 1:
-        add_mod(o, 'DECIMATE', ratio=ratio, use_collapse_triangulate=True); apply_all(o)
+        vg = o.vertex_groups.new(name='keep'); hz = R.J['joint-neck'][2] - .03
+        vg.add([v.index for v in o.data.vertices if v.co.z > hz], 1.0, 'REPLACE')
+        if 'apron_verts' in o: vg.add(list(o['apron_verts']), 1.0, 'REPLACE')
+        md = o.modifiers.new('dec', 'DECIMATE'); md.ratio = ratio; md.use_collapse_triangulate = True; md.vertex_group = 'keep'; md.invert_vertex_group = True; md.vertex_group_factor = 1.0
+        apply_all(o); o.vertex_groups.remove(o.vertex_groups['keep'])
     arm = rig.build_armature(R, name + '_rig')
     o.parent = arm; md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
     rig.make_actions(arm, clips, kid=kid)

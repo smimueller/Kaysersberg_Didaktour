@@ -39,7 +39,9 @@ def groundH(x, z):
     if w > 0: h += w * (min(45, (-x - 345) * .35) + 2 * math.sin(z * .06))
     e = sstep(300, 350, x) * sstep(120, 60, z)
     if e > 0: h += e * min(35, (x - 300) * .3)
-    h -= 2.4 * (1 - sstep(4, 7, riverDist(x, z)))
+    h += 2.4 * sstep(-6, -38, z) * sstep(-136, -122, x) * sstep(-38, -54, x)
+    d = riverDist(x, z); quay = inPoly(x, z, TOWN) and d < 9
+    h -= 2.4 * (1 - (sstep(5.35, 5.75, d) if quay else sstep(4, 7, d)))
     return h
 
 class LB:
@@ -343,7 +345,7 @@ def walls(b, data):
     for G in data['gates']:
         x, z, ang = G['x'], G['z'], G['ang']
         R = Matrix.Rotation(ang, 3, 'Y'); Wd, P, D, H = 4.4, 2.6, 7, 13
-        loc = lambda lx, ly, lz: Vector((x, 0, z)) + R @ Vector((lx, ly, lz))
+        g0 = max(0, groundH(x, z)); loc = lambda lx, ly, lz: Vector((x, g0, z)) + R @ Vector((lx, ly, lz))
         for sd in (-1, 1): b.box(loc(sd * (Wd / 2 + P / 2), H / 2 - 1, 0), (P, H + 2, D), 'stone', R)
         b.box(loc(0, 4.8 + (H - 4.8) / 2, 0), (Wd, H - 4.8, D), 'stone', R)
         for sz in (-1, 1):
