@@ -167,7 +167,7 @@ def arch_recess(b, c, w, h, normal, depth=.6, mat='dark', ring='stone'):
 
 def church(b):
     C = LAY['church']; cx, cz, L, W, H, tw, th, tx = C['cx'], C['cz'], C['L'], C['W'], C['H'], C['tw'], C['th'], C['tx']
-    k = H / 12; ar = 5.7 * W / 12
+    k = H / 12; k_ = k; ar = 5.7 * W / 12
     b.box((cx, H / 2, cz), (L, H, W), 'sand')
     b.box((cx, .4, cz), (L + .4, .8, W + .4), 'stone')
     nb = round((L - 2.4) / 4.8); st = (L - 2.4) / nb
@@ -230,6 +230,56 @@ def church(b):
     arch_recess(b, (px - .02, 0, cz), 2.6, 4.2, (-1, 0), ring='sand')
     for k in range(3): b.box((px - .6 - k * .5, .1 + k * .0, cz), (.5, .2 - k * .0, 4.5 - k * .6), 'stone')
 
+    # --- Details: Archivolten am Westportal, Tympanon, Säulen
+    for k in range(1, 4):
+        rr = 1.3 + k * .32; n = 14
+        for i in range(n):
+            a1 = math.pi * i / n; a2 = math.pi * (i + 1) / n
+            p1 = (px - .05 - k * .12, 4.2 - 1.3 + math.sin(a1) * rr, cz - math.cos(a1) * rr); p2 = (px - .05 - k * .12, 4.2 - 1.3 + math.sin(a2) * rr, cz - math.cos(a2) * rr)
+            b.beam(p1, p2, .26, .3, 'sand' if k % 2 else 'stone', up=(1, 0, 0))
+        for sz in (-1, 1):
+            b.prism((px - .1 - k * .12, 0, cz + sz * rr), .15, 2.9, 8, 'sand')
+            b.box((px - .1 - k * .12, 2.95, cz + sz * rr), (.42, .22, .42), 'stone')
+    tym = [(px - .04, 2.9, cz - 1.3)] + [(px - .04, 2.9 + math.sin(math.pi * i / 12) * 1.3, cz - math.cos(math.pi * i / 12) * 1.3) for i in range(13)]
+    b.poly(tym[::-1], 'sand')
+    b.box((px - .07, 3.35, cz), (.06, .9, .08), 'stone'); b.box((px - .07, 3.55, cz), (.06, .08, .6), 'stone')
+    # --- Turmuhren und Gurt
+    for nrm in ((-1, 0), (0, 1)):
+        n = Vector((nrm[0], 0, nrm[1])); c = Vector((tx, th * .56, cz)) + n * (tw / 2 + .06)
+        b.box(c, (1.9 if nrm[1] else .08, 1.9, .08 if nrm[1] else 1.9), 'stone')
+        b.box(c + n * .05, (1.6 if nrm[1] else .06, 1.6, .06 if nrm[1] else 1.6), 'ochre')
+        b.box(c + n * .1 + Vector((0, .3, 0)), (.08 if nrm[1] else .06, .62, .06 if nrm[1] else .08), 'iron')
+        b.box(c + n * .1 + Vector((.22 * abs(nrm[1]), .0, .22 * abs(nrm[0]))), (.48 if nrm[1] else .06, .07, .06 if nrm[1] else .48), 'iron')
+    # --- Gauben im Turmhelm
+    for k in range(4):
+        a = math.pi / 2 * k; dx, dz = math.cos(a), math.sin(a); r = tw * .69 * (1 - 3.2 / 15) - .5
+        c = Vector((tx + dx * r, th + 3.2, cz + dz * r))
+        b.box(c + Vector((0, .6, 0)), (1.2 if dz else 1.3, 1.2, 1.3 if dz else 1.2), 'sand')
+        b.box(c + Vector((dx * .66, .55, dz * .66)), (.5 if dz else .04, .8, .04 if dz else .5), 'dark')
+        gable_roof(b, c.x, c.z, 1.5, 1.6, c.y + 1.2, 1.1, ang=a + math.pi / 2, mat='slate', eo=.1, ez=.15)
+    b.prism((tx, th + 15.9, cz), .22, .44, 8, 'pewter', r2=.22)
+    # --- Dachreiter über dem Ostende des Langhauses
+    dx_ = cx + L / 2 - 3.5; ry = H + W / 2 * 1.3 - .6
+    b.prism((dx_, ry, cz), .95, 2.6, 8, 'wood'); b.prism((dx_, ry + .9, cz), .97, 1.2, 8, 'dark', cap=False)
+    for i in range(8):
+        a = math.pi * 2 * i / 8; b.box((dx_ + math.cos(a) * .95, ry + 1.5, cz + math.sin(a) * .95), (.14, 1.25, .14), 'wood')
+    b.cone((dx_, ry + 2.6, cz), 1.25, 5.0, 8, 'slate'); b.box((dx_, ry + 7.9, cz), (.08, .9, .08), 'iron'); b.box((dx_, ry + 8.05, cz), (.5, .07, .07), 'iron')
+    # --- Südliche Vorhalle mit Giebel und Rundfenster
+    vx = cx - 4.0; vz = cz + W / 2; vd = 2.6; vw = 4.4; vh = 4.2
+    b.box((vx, vh / 2, vz + vd / 2), (vw, vh, vd), 'sand'); b.box((vx, .3, vz + vd / 2), (vw + .3, .6, vd + .3), 'stone')
+    arch_recess(b, (vx, 0, vz + vd + .01), 2.2, 3.3, (0, 1), ring='stone')
+    gable_roof(b, vx, vz + vd / 2 + .2, vw, vd + .6, vh, 1.15, ang=0, eo=.3, ez=.2)
+    gable_wall(b, vx, vz + vd / 2 + .2, vw, vh, vw / 2 * 1.15, (vd + .6) / 2 - .05, 0, 'sand')
+    rc = Vector((vx, vh + .95, vz + vd + .5)); n = 16
+    for i in range(n):
+        a1 = 2 * math.pi * i / n; a2 = 2 * math.pi * (i + 1) / n
+        b.beam(rc + Vector((math.cos(a1) * .55, math.sin(a1) * .55, 0)), rc + Vector((math.cos(a2) * .55, math.sin(a2) * .55, 0)), .14, .14, 'stone', up=(0, 0, 1))
+    b.poly([rc + Vector((math.cos(2 * math.pi * i / n) * .5, math.sin(2 * math.pi * i / n) * .5, -.02)) for i in range(n)], 'glassR')
+    # --- Schneehauben auf den Strebepfeilern
+    for i in range(nb + 1):
+        x = cx - L / 2 + 1.2 + i * st
+        for sd in (-1, 1): b.box((x, 10.8 * k_ + .2, cz + sd * (W / 2 + .3)), (.9, .12, .7), 'snow')
+
 def rathaus(b):
     Rh = LAY['rathaus']; x, z, w, d = Rh['x'], Rh['z'], Rh['w'], Rh['d']; q = w / 16
     b.box((x, 1.8, z), (w, 3.6, d), 'stone')
@@ -273,38 +323,97 @@ def rathaus(b):
         b.box((dx, 11.2, dz), (1.6, 1.6, 1.8), 'ochre'); ren_window((dx, 11.2, dz + .9), (0, 1))
         gable_roof(b, dx, dz + .2, 1.8, 2.2, 12.0, 1.0, ang=0, eo=.2, ez=.1)
 
+    # --- Dachreiter mit Ratsglocke
+    ry = 9.6 + d / 2 * 1.2 - .5
+    b.prism((x, ry, z), .9, 2.0, 8, 'ochre'); b.prism((x, ry + .9, z), .92, 1.0, 8, 'dark', cap=False)
+    for i in range(8):
+        a = math.pi * 2 * i / 8; b.box((x + math.cos(a) * .9, ry + 1.4, z + math.sin(a) * .9), (.14, 1.05, .14), 'wood')
+    b.prism((x, ry + 1.15, z), .32, .55, 8, 'pewter', r2=.14)
+    b.cone((x, ry + 2.0, z), 1.15, 3.8, 8, 'slate'); b.prism((x, ry + 5.8, z), .16, .32, 8, 'pewter', r2=.16); b.box((x, ry + 6.4, z), (.06, .8, .06), 'iron')
+    # --- Reichswappen (schwarzer Adler auf Gold) unter dem Erker
+    wc = Vector((x, 4.95, ez + .72))
+    b.box(wc, (1.1, 1.25, .08), 'stone'); b.box(wc + Vector((0, 0, .05)), (.92, 1.05, .04), 'ochre')
+    E = [((0, .18), (.12, .5)), ((0, -.12), (.14, .34)), ((-.26, .14), (.36, .12)), ((.26, .14), (.36, .12)), ((-.34, .02), (.18, .24)), ((.34, .02), (.18, .24)), ((-.1, -.36), (.06, .18)), ((.1, -.36), (.06, .18)), ((0, .44), (.1, .1))]
+    for (ex, ey), (sx_, sy_) in E: b.box(wc + Vector((ex, ey, .08)), (sx_, sy_, .03), 'iron')
+    # --- Säulen mit Kapitellen zwischen den Lauben
+    for ox in (-2.5 * q - .4, 2.5 * q + .4):
+        for zz in (z + d / 2 + .12,):
+            b.prism((x + ox, 0, zz), .3, 3.0, 10, 'stone'); b.box((x + ox, 3.1, zz), (.8, .25, .5), 'stone'); b.box((x + ox, .12, zz), (.75, .24, .75), 'stone')
+    # --- Traufgesims mit Konsolen an der Marktseite
+    for i in range(int(w / .9)):
+        b.box((x - w / 2 + .45 + i * .9, 9.45, z + d / 2 + .18), (.2, .3, .4), 'stone')
+
 def bridge(b0):
     A, Bq = LAY['bridge']['a'], LAY['bridge']['b']; ln = math.hypot(Bq[0] - A[0], Bq[1] - A[1])
     b = LB(b0, ((A[0] + Bq[0]) / 2, 0, (A[1] + Bq[1]) / 2), math.atan2(Bq[0] - A[0], Bq[1] - A[1]))
     x, zc, half = 0.0, 0.0, ln / 2
-    by = lambda z: .35 + .9 * (1 - ((z - zc) / half) ** 2)
-    spans = [(zc - half * .49, half * .4), (zc + half * .49, half * .4)]
+    by = lambda z: .35 + 1.85 * (1 - ((z - zc) / half) ** 2)
+    hs = half * .31; spans = [(zc - 2.0 - hs, hs), (zc + 2.0 + hs, hs)]; WL, RISE = -1.15, 2.25
     def arch_y(z):
-        for c, hs in spans:
-            if abs(z - c) < hs: return -1.2 + .9 + math.sqrt(1 - ((z - c) / hs) ** 2) * 1.6
+        for c, h in spans:
+            if abs(z - c) < h: return WL + math.sqrt(max(0, 1 - ((z - c) / h) ** 2)) * RISE
         return 9
-    step = .3; z = zc - half
+    step = .25; z = zc - half
     while z < zc + half - 1e-6:
-        zm = z + step / 2; top = by(zm); bot = max(-1.6, min(arch_y(zm), top - .5))
+        zm = z + step / 2; top = by(zm) - .04; bot = max(-1.9, min(arch_y(zm), top - .45))
         b.box((x, (top + bot) / 2, zm), (5.6, top - bot, step + .02), 'stone')
         for sx in (-1, 1):
-            b.box((x + sx * 2.75, top + .5, zm), (.5, 1.0, step + .02), 'stone')
-            b.box((x + sx * 2.75, top + 1.06, zm), (.65, .14, step + .02), 'stone')
-            b.box((x + sx * 2.75, top + 1.18, zm), (.55, .1, step + .02), 'snow')
+            b.box((x + sx * 2.62, top + .44, zm), (.42, .96, step + .02), 'stone')        # Brüstung
         z += step
-    for c, hs in spans:
-        for i in range(13):
-            a1 = math.pi * i / 13; a2 = math.pi * (i + 1) / 13
+    # glatte Oberflächen (Fahrbahn, Gesims, Abdeckplatten) als durchgehende Bänder statt Stufen
+    def band(x0, x1, yo, t, m, top=True, sides=True):
+        N = 70
+        for i in range(N):
+            z0 = zc - half + 2 * half * i / N; z1 = zc - half + 2 * half * (i + 1) / N; y0 = by(z0) + yo; y1 = by(z1) + yo
+            if top: b.poly([(x0, y0, z0), (x0, y1, z1), (x1, y1, z1), (x1, y0, z0)], m)
+            if sides:
+                b.poly([(x1, y0, z0), (x1, y1, z1), (x1, y1 - t, z1), (x1, y0 - t, z0)], m)
+                b.poly([(x0, y0 - t, z0), (x0, y1 - t, z1), (x0, y1, z1), (x0, y0, z0)], m)
+                b.poly([(x0, y0 - t, z0), (x1, y0 - t, z0), (x1, y1 - t, z1), (x0, y1 - t, z1)][::-1], m)
+    band(-2.4, 2.4, .03, .05, 'snow', sides=False)
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * 2.33, sx * 2.91))
+        band(xa, xb, 1.06, .13, 'sand'); band(xa + .05, xb - .05, 1.13, .07, 'snow')
+        xa, xb = sorted((sx * 2.82, sx * 3.0)); band(xa, xb, -.12, .2, 'sand')
+    # Bogensteine (Keilsteine) an beiden Ansichtsseiten, im Wechsel lang/kurz
+    for c, h in spans:
+        n = 17
+        for i in range(n):
+            a1 = math.pi * i / n; a2 = math.pi * (i + 1) / n
             for sx in (-1, 1):
-                p1 = (x + sx * 2.85, -1.2 + .9 + math.sin(a1) * 1.6, c - math.cos(a1) * hs); p2 = (x + sx * 2.85, -1.2 + .9 + math.sin(a2) * 1.6, c - math.cos(a2) * hs)
-                b.beam(p1, p2, .4, .2, 'sand', up=(1, 0, 0))
-    b.box((x, -.6, zc), (5.8, 2.4, 1.6), 'stone')
-    b.poly([(x - 2.9, -1.6, zc - .8), (x - 2.9, -1.6, zc + .8), (x - 5.2, -1.6, zc)], 'stone')
-    for y in (-1.6, .6):
-        pass
-    for sd in (-1, 1): b.poly([(x - 2.9, -1.6, zc + sd * .8), (x - 2.9, .6, zc + sd * .8), (x - 5.2, .6, zc), (x - 5.2, -1.6, zc)][::sd], 'stone')
-    b.poly([(x - 2.9, .6, zc - .8), (x - 2.9, .6, zc + .8), (x - 5.2, .6, zc)][::-1], 'stone')
-    b.box((x + 3.8, -.4, zc), (3, 2.8, 2.4), 'stone')
+                p1 = (x + sx * 2.84, WL + math.sin(a1) * RISE, c - math.cos(a1) * h); p2 = (x + sx * 2.84, WL + math.sin(a2) * RISE, c - math.cos(a2) * h)
+                b.beam(p1, p2, .55 if i % 2 else .38, .14, 'sand', up=(1, 0, 0))
+        # Laibung (Unterseite des Bogens) als Steinband
+        for i in range(n):
+            a1 = math.pi * i / n; a2 = math.pi * (i + 1) / n
+            p1 = (x, WL + math.sin(a1) * RISE - .04, c - math.cos(a1) * h); p2 = (x, WL + math.sin(a2) * RISE - .04, c - math.cos(a2) * h)
+            b.beam(p1, p2, .1, 5.5, 'stone', up=(1, 0, 0))
+    # Mittelpfeiler mit Wellenbrechern auf beiden Seiten
+    b.box((x, -.9, zc), (5.6, 2.2, 4.0), 'stone')
+    for sd in (-1, 1):
+        X0 = x + sd * 2.8; X1 = x + sd * 5.0
+        for y0, y1 in ((-1.9, .55),):
+            q = [(X0, y0, zc - 2.0), (X0, y0, zc + 2.0), (X1, y0, zc)]
+            b.poly(q if sd < 0 else q[::-1], 'stone')
+            for i in range(3):
+                a_, c_ = q[i], q[(i + 1) % 3]
+                quad = [a_, c_, (c_[0], y1, c_[2]), (a_[0], y1, a_[2])]
+                b.poly(quad if sd > 0 else quad[::-1], 'stone')
+            top = [(X0, y1, zc - 2.0), (X0, y1, zc + 2.0), (X1, y1, zc)]
+            b.poly(top[::-1] if sd < 0 else top, 'stone')
+        # Steinhaube auf dem Wellenbrecher (Pyramide über dem Dreieck)
+        tq = [(X0, .55, zc - 2.0), (X0, .55, zc + 2.0), (X1, .55, zc)]; ap = ((X0 * 2 + X1) / 3, 1.5, zc)
+        for i in range(3):
+            tri = [tq[i], tq[(i + 1) % 3], ap]
+            b.poly(tri if sd > 0 else tri[::-1], 'sand')
+    # Kanzel über dem Wellenbrecher (Standplatz der Brückenkapelle, Kragsteine darunter)
+    b.box((x + 4.2, 1.28, zc), (2.9, 1.5, 3.9), 'stone')
+    for k in range(-3, 4): b.box((x + 5.55, .45, zc + k * .55), (.3, .35, .25), 'sand')
+    b.box((x + 4.2, 2.06, zc), (3.0, .08, 4.0), 'sand')
+    # Widerlager / Ufermauerköpfe
+    for e in (-1, 1):
+        b.box((x, -.7, zc + e * (half - .9)), (6.4, 2.6, 2.0), 'stone')
+        for sx in (-1, 1): b.box((x + sx * 3.05, .9, zc + e * (half - .45)), (.7, 1.6, .7), 'sand')
 
 def walls(b, data):
     W = data['walls']
